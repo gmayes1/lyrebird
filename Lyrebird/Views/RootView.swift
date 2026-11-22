@@ -11,6 +11,16 @@ struct RootView: View {
     private static let sleeveWidth: CGFloat = 288
     private static let mainMinWidth: CGFloat = 520
 
+    @State private var mainWidth: CGFloat = 700
+
+    private var searchWidth: CGFloat {
+        min(560, max(260, mainWidth - 48))
+    }
+
+    private var searchOffset: CGFloat {
+        ((showsSidebar ? Self.sidebarWidth : 0) - (showsSleeve ? Self.sleeveWidth : 0)) / 2
+    }
+
     private var minimumWidth: CGFloat {
         Self.mainMinWidth + (showsSidebar ? Self.sidebarWidth : 0) + (showsSleeve ? Self.sleeveWidth : 0)
     }
@@ -77,6 +87,7 @@ struct RootView: View {
             }
             .scrollEdgeEffectStyle(.soft, for: .all)
             .frame(minWidth: Self.mainMinWidth, maxWidth: .infinity)
+            .onGeometryChange(for: CGFloat.self, of: \.size.width) { mainWidth = $0 }
             if showsSleeve {
                 SleeveView()
                     .frame(width: Self.sleeveWidth)
@@ -90,8 +101,14 @@ struct RootView: View {
                 Toggle("Sidebar", systemImage: "sidebar.leading", isOn: $showsSidebar)
                     .help("Show or hide the sidebar")
             }
-            ToolbarSpacer(.flexible)
-            ToolbarItem {
+            ToolbarItem(placement: .principal) {
+                SearchField(shelf: $shelf)
+                    .frame(width: searchWidth)
+                    .offset(x: searchOffset)
+                    .animation(.smooth(duration: 0.3), value: searchOffset)
+            }
+            .sharedBackgroundVisibility(.hidden)
+            ToolbarItem(placement: .primaryAction) {
                 Toggle("Now Playing", systemImage: "sidebar.trailing", isOn: $showsSleeve)
                     .help("Show or hide the now-playing sleeve")
             }
@@ -130,36 +147,9 @@ struct Sidebar: View {
     @Environment(AppModel.self) private var model
     @Binding var shelf: Shelf?
     var accent: Color?
-    @FocusState private var searching: Bool
 
     var body: some View {
-        @Bindable var model = model
-        VStack(spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.secondary)
-                TextField("Search Spotify", text: $model.query)
-                    .textFieldStyle(.plain)
-                    .focused($searching)
-                    .onSubmit { shelf = .search }
-                if !model.query.isEmpty {
-                    Button("Clear", systemImage: "xmark.circle.fill") { model.query = "" }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.plain)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .font(.callout)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 5)
-            .background(.white.opacity(searching ? 0.14 : 0.08), in: .capsule)
-            .padding(.horizontal, 10)
-            .background {
-                Button("Find") { searching = true }
-                    .keyboardShortcut("f")
-                    .hidden()
-            }
-
+        VStack(spacing: 0) {
             List(selection: $shelf) {
                 Section("Library") {
                     entry("Liked Songs", symbol: "heart.fill").tag(Shelf.liked)
@@ -219,6 +209,44 @@ struct ShelfView: View {
         case .search:
             SearchView()
                 .navigationTitle("Search")
+        }
+    }
+}
+
+struct SearchField: View {
+    @Environment(AppModel.self) private var model
+    @Binding var shelf: Shelf?
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        @Bindable var model = model
+        HStack(spacing: 7) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+            TextField("Search songs, albums and playlists", text: $model.query)
+                .textFieldStyle(.plain)
+                .focused($focused)
+                .onSubmit { shelf = .search }
+            if !model.query.isEmpty {
+                Button("Clear", systemImage: "xmark.circle.fill") { model.query = "" }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 30)
+        .background(.white.opacity(focused ? 0.16 : 0.09), in: .capsule)
+        .overlay {
+            Capsule().strokeBorder(.tint.opacity(focused ? 0.7 : 0), lineWidth: 1)
+        }
+        .animation(Motion.hover, value: focused)
+        .animation(Motion.enter, value: model.query.isEmpty)
+        .background {
+            Button("Find") { focused = true }
+                .keyboardShortcut("f")
+                .hidden()
         }
     }
 }
