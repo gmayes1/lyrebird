@@ -1,0 +1,536 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		05E5CC57AD6B2353FF5E2DEB /* LoopbackRedirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = F422B4F05DA91DA781C52ECA /* LoopbackRedirect.swift */; };
+		0FD87FAC65FCA63601A35C9C /* WebAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 733F634169C0806ACF1379DC /* WebAPI.swift */; };
+		187AF6DD3750EC1DE513CC42 /* SpotifyAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FDCE9A76F1A1C08D96E2858 /* SpotifyAccount.swift */; };
+		3B467E30BCB56ED9B42E00A0 /* SoloistProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = B38978341B2707AACDFA45AE /* SoloistProtocol.swift */; };
+		3CE0682EA67450CCDFAF556B /* TransportBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82905E02073D3AA76411BB36 /* TransportBar.swift */; };
+		3EE2FDB73E6BEF87A2E45896 /* SoloistEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B47B0847D297BDB9387728E /* SoloistEngine.swift */; };
+		478C5712C2AFF33021B787AF /* LacquerRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73826AC4C08F3897AFDA241 /* LacquerRenderer.swift */; };
+		48F6F860A640E5DED79D4B98 /* LacquerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9238F87AF823C65A92BF4E36 /* LacquerView.swift */; };
+		4E3550BEB47FBA7D3C0D8DF9 /* Lacquer.metal in Sources */ = {isa = PBXBuildFile; fileRef = 00A5F1EC891097CCD566FD90 /* Lacquer.metal */; };
+		60FCE95AB16FD4CB527716FF /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAA054269056B64739E9702F /* AppModel.swift */; };
+		83BCE0D761AEC0601AC1C269 /* CatalogModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40C37A33889326947DB2B54A /* CatalogModels.swift */; };
+		852B1EB21B9281609DD12471 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCDB456AF126DA8F8811FC8C /* RootView.swift */; };
+		88DB867031FFC5E9BFE3F8D5 /* CollectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47D68F02A754C473EC4CE71E /* CollectionView.swift */; };
+		9A3A213A51660097D35D296C /* LyrebirdApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 736CB77B860CD4EAAAB7C813 /* LyrebirdApp.swift */; };
+		AB183DE38C04F20977745C8B /* PlayerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFED61A04D0D5C8BE56F5BF5 /* PlayerModel.swift */; };
+		C33C42F29221924BF12EF831 /* SoloistInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CF20245C01F2420E04064E8 /* SoloistInstaller.swift */; };
+		C7ADF172B100BBD8618FCDA6 /* NowPlayingBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3602CAE8FCB18A627B5643A4 /* NowPlayingBridge.swift */; };
+		C85D2D5B6B7BA41E1607E412 /* LyrebirdTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B27AA7E90270001C8A73253 /* LyrebirdTests.swift */; };
+		D0DC1178C1C5C49239CBD1C4 /* PKCE.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9A9FABEEE7A973F6EB1C095 /* PKCE.swift */; };
+		D2FE46E6872DE8F1794528F4 /* SoloistSocket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B4B867707B30177707ABEB1 /* SoloistSocket.swift */; };
+		E182E83350E341751A6621CC /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = F685D2DBD986FBFFE805F8EC /* Keychain.swift */; };
+		F1C506055D36D4A457608312 /* SetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C524C4CF01C09952C8B7C1D /* SetupView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		99394F0DF5BDA01BFB8D4162 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3EDAC238D6B5DDAB7F8D20FF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0827E98E85BD8235C53A7486;
+			remoteInfo = Lyrebird;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		00A5F1EC891097CCD566FD90 /* Lacquer.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Lacquer.metal; sourceTree = "<group>"; };
+		1B4B867707B30177707ABEB1 /* SoloistSocket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoloistSocket.swift; sourceTree = "<group>"; };
+		257245400175D8812CEFF9D7 /* LyrebirdTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LyrebirdTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		2C524C4CF01C09952C8B7C1D /* SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupView.swift; sourceTree = "<group>"; };
+		2CF20245C01F2420E04064E8 /* SoloistInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoloistInstaller.swift; sourceTree = "<group>"; };
+		2FDCE9A76F1A1C08D96E2858 /* SpotifyAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotifyAccount.swift; sourceTree = "<group>"; };
+		3602CAE8FCB18A627B5643A4 /* NowPlayingBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingBridge.swift; sourceTree = "<group>"; };
+		40C37A33889326947DB2B54A /* CatalogModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogModels.swift; sourceTree = "<group>"; };
+		47D68F02A754C473EC4CE71E /* CollectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionView.swift; sourceTree = "<group>"; };
+		4B47B0847D297BDB9387728E /* SoloistEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoloistEngine.swift; sourceTree = "<group>"; };
+		733F634169C0806ACF1379DC /* WebAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebAPI.swift; sourceTree = "<group>"; };
+		736CB77B860CD4EAAAB7C813 /* LyrebirdApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyrebirdApp.swift; sourceTree = "<group>"; };
+		82905E02073D3AA76411BB36 /* TransportBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransportBar.swift; sourceTree = "<group>"; };
+		9238F87AF823C65A92BF4E36 /* LacquerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LacquerView.swift; sourceTree = "<group>"; };
+		94E0DE4F7C52FF4C21D164B5 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		9B27AA7E90270001C8A73253 /* LyrebirdTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyrebirdTests.swift; sourceTree = "<group>"; };
+		B38978341B2707AACDFA45AE /* SoloistProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoloistProtocol.swift; sourceTree = "<group>"; };
+		BFED61A04D0D5C8BE56F5BF5 /* PlayerModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerModel.swift; sourceTree = "<group>"; };
+		D9A9FABEEE7A973F6EB1C095 /* PKCE.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PKCE.swift; sourceTree = "<group>"; };
+		E73826AC4C08F3897AFDA241 /* LacquerRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LacquerRenderer.swift; sourceTree = "<group>"; };
+		ECD1BC072561E3F7632A0690 /* Lyrebird.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Lyrebird.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F422B4F05DA91DA781C52ECA /* LoopbackRedirect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoopbackRedirect.swift; sourceTree = "<group>"; };
+		F685D2DBD986FBFFE805F8EC /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
+		FAA054269056B64739E9702F /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		FCDB456AF126DA8F8811FC8C /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		178F94A3D6AC68B0B064B2C5 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				47D68F02A754C473EC4CE71E /* CollectionView.swift */,
+				FCDB456AF126DA8F8811FC8C /* RootView.swift */,
+				2C524C4CF01C09952C8B7C1D /* SetupView.swift */,
+				82905E02073D3AA76411BB36 /* TransportBar.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		1D3F0392A4F3065F091B4AB5 /* Player */ = {
+			isa = PBXGroup;
+			children = (
+				3602CAE8FCB18A627B5643A4 /* NowPlayingBridge.swift */,
+				BFED61A04D0D5C8BE56F5BF5 /* PlayerModel.swift */,
+			);
+			path = Player;
+			sourceTree = "<group>";
+		};
+		2B14B66F9E2592C3DDA2A0D3 /* Lacquer */ = {
+			isa = PBXGroup;
+			children = (
+				00A5F1EC891097CCD566FD90 /* Lacquer.metal */,
+				E73826AC4C08F3897AFDA241 /* LacquerRenderer.swift */,
+				9238F87AF823C65A92BF4E36 /* LacquerView.swift */,
+			);
+			path = Lacquer;
+			sourceTree = "<group>";
+		};
+		4457E35444EE14827BA40045 /* Lyrebird */ = {
+			isa = PBXGroup;
+			children = (
+				FAA054269056B64739E9702F /* AppModel.swift */,
+				94E0DE4F7C52FF4C21D164B5 /* Info.plist */,
+				736CB77B860CD4EAAAB7C813 /* LyrebirdApp.swift */,
+				756456B22166FBDD7E98582B /* Account */,
+				DA1D2AEF72C6272EE5D4090B /* Catalog */,
+				2B14B66F9E2592C3DDA2A0D3 /* Lacquer */,
+				1D3F0392A4F3065F091B4AB5 /* Player */,
+				A1D38E64344122D091BF9F0C /* Soloist */,
+				178F94A3D6AC68B0B064B2C5 /* Views */,
+			);
+			path = Lyrebird;
+			sourceTree = "<group>";
+		};
+		756456B22166FBDD7E98582B /* Account */ = {
+			isa = PBXGroup;
+			children = (
+				F685D2DBD986FBFFE805F8EC /* Keychain.swift */,
+				F422B4F05DA91DA781C52ECA /* LoopbackRedirect.swift */,
+				D9A9FABEEE7A973F6EB1C095 /* PKCE.swift */,
+				2FDCE9A76F1A1C08D96E2858 /* SpotifyAccount.swift */,
+			);
+			path = Account;
+			sourceTree = "<group>";
+		};
+		A1D38E64344122D091BF9F0C /* Soloist */ = {
+			isa = PBXGroup;
+			children = (
+				4B47B0847D297BDB9387728E /* SoloistEngine.swift */,
+				2CF20245C01F2420E04064E8 /* SoloistInstaller.swift */,
+				B38978341B2707AACDFA45AE /* SoloistProtocol.swift */,
+				1B4B867707B30177707ABEB1 /* SoloistSocket.swift */,
+			);
+			path = Soloist;
+			sourceTree = "<group>";
+		};
+		AA87ABC823747BCD9D85106E = {
+			isa = PBXGroup;
+			children = (
+				4457E35444EE14827BA40045 /* Lyrebird */,
+				E9ACA43DE66B1A1E8257134F /* LyrebirdTests */,
+				E2FBFBA447849594F82D2524 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		DA1D2AEF72C6272EE5D4090B /* Catalog */ = {
+			isa = PBXGroup;
+			children = (
+				40C37A33889326947DB2B54A /* CatalogModels.swift */,
+				733F634169C0806ACF1379DC /* WebAPI.swift */,
+			);
+			path = Catalog;
+			sourceTree = "<group>";
+		};
+		E2FBFBA447849594F82D2524 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				ECD1BC072561E3F7632A0690 /* Lyrebird.app */,
+				257245400175D8812CEFF9D7 /* LyrebirdTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		E9ACA43DE66B1A1E8257134F /* LyrebirdTests */ = {
+			isa = PBXGroup;
+			children = (
+				9B27AA7E90270001C8A73253 /* LyrebirdTests.swift */,
+			);
+			path = LyrebirdTests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		0827E98E85BD8235C53A7486 /* Lyrebird */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6CF3107F23196B33C7E88E42 /* Build configuration list for PBXNativeTarget "Lyrebird" */;
+			buildPhases = (
+				57771F1C1FCEF6479E734E35 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Lyrebird;
+			packageProductDependencies = (
+			);
+			productName = Lyrebird;
+			productReference = ECD1BC072561E3F7632A0690 /* Lyrebird.app */;
+			productType = "com.apple.product-type.application";
+		};
+		7FF1841DEDE7D1CCA8492E08 /* LyrebirdTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6F5385359F0A24E6D3C2A5A7 /* Build configuration list for PBXNativeTarget "LyrebirdTests" */;
+			buildPhases = (
+				002BAA2ED5AA1DA7F1933A4D /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				CF46ECDA5BDBA560F3AC94FA /* PBXTargetDependency */,
+			);
+			name = LyrebirdTests;
+			packageProductDependencies = (
+			);
+			productName = LyrebirdTests;
+			productReference = 257245400175D8812CEFF9D7 /* LyrebirdTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		3EDAC238D6B5DDAB7F8D20FF /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					0827E98E85BD8235C53A7486 = {
+						DevelopmentTeam = A6D5H8NV7F;
+						ProvisioningStyle = Automatic;
+					};
+					7FF1841DEDE7D1CCA8492E08 = {
+						DevelopmentTeam = A6D5H8NV7F;
+					};
+				};
+			};
+			buildConfigurationList = 0A79D99553D9E7F10BE303DE /* Build configuration list for PBXProject "Lyrebird" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = AA87ABC823747BCD9D85106E;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = E2FBFBA447849594F82D2524 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				0827E98E85BD8235C53A7486 /* Lyrebird */,
+				7FF1841DEDE7D1CCA8492E08 /* LyrebirdTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		002BAA2ED5AA1DA7F1933A4D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C85D2D5B6B7BA41E1607E412 /* LyrebirdTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		57771F1C1FCEF6479E734E35 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				60FCE95AB16FD4CB527716FF /* AppModel.swift in Sources */,
+				83BCE0D761AEC0601AC1C269 /* CatalogModels.swift in Sources */,
+				88DB867031FFC5E9BFE3F8D5 /* CollectionView.swift in Sources */,
+				E182E83350E341751A6621CC /* Keychain.swift in Sources */,
+				4E3550BEB47FBA7D3C0D8DF9 /* Lacquer.metal in Sources */,
+				478C5712C2AFF33021B787AF /* LacquerRenderer.swift in Sources */,
+				48F6F860A640E5DED79D4B98 /* LacquerView.swift in Sources */,
+				05E5CC57AD6B2353FF5E2DEB /* LoopbackRedirect.swift in Sources */,
+				9A3A213A51660097D35D296C /* LyrebirdApp.swift in Sources */,
+				C7ADF172B100BBD8618FCDA6 /* NowPlayingBridge.swift in Sources */,
+				D0DC1178C1C5C49239CBD1C4 /* PKCE.swift in Sources */,
+				AB183DE38C04F20977745C8B /* PlayerModel.swift in Sources */,
+				852B1EB21B9281609DD12471 /* RootView.swift in Sources */,
+				F1C506055D36D4A457608312 /* SetupView.swift in Sources */,
+				3EE2FDB73E6BEF87A2E45896 /* SoloistEngine.swift in Sources */,
+				C33C42F29221924BF12EF831 /* SoloistInstaller.swift in Sources */,
+				3B467E30BCB56ED9B42E00A0 /* SoloistProtocol.swift in Sources */,
+				D2FE46E6872DE8F1794528F4 /* SoloistSocket.swift in Sources */,
+				187AF6DD3750EC1DE513CC42 /* SpotifyAccount.swift in Sources */,
+				3CE0682EA67450CCDFAF556B /* TransportBar.swift in Sources */,
+				0FD87FAC65FCA63601A35C9C /* WebAPI.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		CF46ECDA5BDBA560F3AC94FA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0827E98E85BD8235C53A7486 /* Lyrebird */;
+			targetProxy = 99394F0DF5BDA01BFB8D4162 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		521F26F9CB161425404FF8A7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.maderastudios.lyrebird.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Lyrebird.app/Contents/MacOS/Lyrebird";
+			};
+			name = Release;
+		};
+		5E70ED9ED19D76D2453F459C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Lyrebird/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.maderastudios.lyrebird;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		BC54DF700C70C1AE6288B21F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = A6D5H8NV7F;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		CBE10451465C50F8292E2F23 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = A6D5H8NV7F;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		DA5F0DF3FC13A23DAFC7C0E4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Lyrebird/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.maderastudios.lyrebird;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		F8E6062E37484D9B1EFB1AD9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.maderastudios.lyrebird.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Lyrebird.app/Contents/MacOS/Lyrebird";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0A79D99553D9E7F10BE303DE /* Build configuration list for PBXProject "Lyrebird" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CBE10451465C50F8292E2F23 /* Debug */,
+				BC54DF700C70C1AE6288B21F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6CF3107F23196B33C7E88E42 /* Build configuration list for PBXNativeTarget "Lyrebird" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5E70ED9ED19D76D2453F459C /* Debug */,
+				DA5F0DF3FC13A23DAFC7C0E4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6F5385359F0A24E6D3C2A5A7 /* Build configuration list for PBXNativeTarget "LyrebirdTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F8E6062E37484D9B1EFB1AD9 /* Debug */,
+				521F26F9CB161425404FF8A7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 3EDAC238D6B5DDAB7F8D20FF /* Project object */;
+}

@@ -1,0 +1,252 @@
+import SwiftUI
+
+struct CollectionView: View {
+    enum Source: Hashable {
+        case shelf(Shelf)
+        case album(Album)
+    }
+
+    @Environment(AppModel.self) private var model
+    var source: Source
+    @State private var collection: Collection?
+    @State private var isLoading = true
+
+    var body: some View {
+        Group {
+            if let collection {
+                List {
+                    header(collection)
+                        .listRowSeparator(.hidden)
+                    if !collection.isListable {
+                        Text("Spotify only lets personal apps list the songs of playlists you made or collaborate on. Play still works and the queue fills in as it plays.")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .listRowSeparator(.hidden)
+                    }
+                    ForEach(Array(collection.tracks.enumerated()), id: \.offset) { index, track in
+                        TrackRow(number: index + 1, track: track, showsAlbum: collection.uri?.contains(":album:") != true)
+                            .contentShape(.rect)
+                            .onTapGesture(count: 2) { model.play(track, in: collection) }
+                            .contextMenu {
+                                Button("Play") { model.play(track, in: collection) }
+                                Button("Add to Queue") { model.player.enqueue(uri: track.uri) }
+                            }
+                    }
+                }
+                .listStyle(.inset)
+            } else if isLoading {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ContentUnavailableView(
+                    "Couldn't Load",
+                    systemImage: "exclamationmark.triangle",
+                    description: Text(model.lastFailure ?? "Spotify did not answer.")
+                )
+            }
+        }
+        .navigationTitle(collection?.title ?? "")
+        .task(id: source) {
+            isLoading = true
+            collection = switch source {
+            case let .shelf(shelf): await model.collection(for: shelf)
+            case let .album(album): await model.collection(for: album)
+            }
+            isLoading = false
+        }
+    }
+
+    private func header(_ collection: Collection) -> some View {
+        HStack(alignment: .bottom, spacing: 18) {
+            ArtworkView(url: collection.artwork, side: 132)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(collection.title)
+                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
+                    .lineLimit(2)
+                if !collection.subtitle.isEmpty {
+                    Text(collection.subtitle)
+                        .foregroundStyle(.secondary)
+                }
+                if collection.isListable {
+                    Text("\(collection.tracks.count) tracks · \(Self.length(of: collection.tracks))")
+                        .font(.callout)
+                        .foregroundStyle(.tertiary)
+                }
+                Button("Play", systemImage: "play.fill") { model.play(collection) }
+                    .buttonStyle(.glassProminent)
+                    .padding(.top, 6)
+                    .disabled(collection.tracks.isEmpty && collection.uri == nil)
+            }
+        }
+        .padding(.vertical, 12)
+    }
+
+    static func length(of tracks: [Track]) -> String {
+        let seconds = tracks.reduce(0) { $0 + $1.durationMs } / 1000
+        return Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+    }
+}
+
+struct TrackRow: View {
+    @Environment(AppModel.self) private var model
+    var number: Int
+    var track: Track
+    var showsAlbum = true
+
+    private var isCurrent: Bool {
+        model.player.item?.uri == track.uri
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Group {
+                if isCurrent {
+                    Image(systemName: model.player.isPlaying ? "waveform" : "pause.fill")
+                        .symbolEffect(.variableColor.iterative, isActive: model.player.isPlaying)
+                        .foregroundStyle(.tint)
+                } else {
+                    Text(number, format: .number)
+                        .foregroundStyle(.tertiary)
+                }
+            }
+            .font(.callout.monospacedDigit())
+            .frame(width: 30, alignment: .trailing)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(track.name)
+                    .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                    .lineLimit(1)
+                Text(track.artistLine)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 12)
+            if showsAlbum, let album = track.album?.name {
+                Text(album)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .frame(maxWidth: 220, alignment: .leading)
+            }
+            Text(Duration.milliseconds(track.durationMs), format: .time(pattern: .minuteSecond))
+                .font(.callout.monospacedDigit())
+                .foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 2)
+        .opacity(track.canPlay ? 1 : 0.4)
+    }
+}
+
+struct ArtworkView: View {
+    var url: URL?
+    var side: CGFloat
+
+    var body: some View {
+        AsyncImage(url: url) { image in
+            image.resizable().aspectRatio(contentMode: .fill)
+        } placeholder: {
+            Rectangle()
+                .fill(.quaternary)
+                .overlay {
+                    Image(systemName: "music.note")
+                        .font(.system(size: side * 0.3))
+                        .foregroundStyle(.tertiary)
+                }
+        }
+        .frame(width: side, height: side)
+        .clipShape(.rect(cornerRadius: max(3, side * 0.05)))
+    }
+}
+
+struct AlbumGrid: View {
+    var albums: [Album]
+
+    var body: some View {
+        ScrollView {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 200), spacing: 18)], spacing: 22) {
+                ForEach(albums) { album in
+                    NavigationLink(value: album) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ArtworkView(url: album.images?.best(for: 180), side: 150)
+                            Text(album.name)
+                                .font(.callout.weight(.medium))
+                                .lineLimit(1)
+                            Text(album.artistLine)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                        .frame(width: 150, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(20)
+        }
+        .overlay {
+            if albums.isEmpty {
+                ContentUnavailableView("No Saved Albums", systemImage: "square.stack")
+            }
+        }
+    }
+}
+
+struct SearchView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let results = model.results
+        List {
+            if let tracks = results.tracks?.items, !tracks.isEmpty {
+                Section("Songs") {
+                    ForEach(Array(tracks.enumerated()), id: \.offset) { index, track in
+                        TrackRow(number: index + 1, track: track)
+                            .contentShape(.rect)
+                            .onTapGesture(count: 2) { model.play(track, in: nil) }
+                            .contextMenu {
+                                Button("Play") { model.play(track, in: nil) }
+                                Button("Add to Queue") { model.player.enqueue(uri: track.uri) }
+                            }
+                    }
+                }
+            }
+            if let albums = results.albums?.items, !albums.isEmpty {
+                Section("Albums") {
+                    ForEach(albums) { album in
+                        NavigationLink(value: album) {
+                            Label {
+                                VStack(alignment: .leading) {
+                                    Text(album.name).lineLimit(1)
+                                    Text(album.artistLine).font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                                }
+                            } icon: {
+                                ArtworkView(url: album.images?.best(for: 36), side: 36)
+                            }
+                        }
+                    }
+                }
+            }
+            if let playlists = results.playlists?.items, !playlists.isEmpty {
+                Section("Playlists") {
+                    ForEach(playlists) { playlist in
+                        NavigationLink(value: playlist) {
+                            Label {
+                                Text(playlist.name).lineLimit(1)
+                            } icon: {
+                                ArtworkView(url: playlist.images?.best(for: 36), side: 36)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .listStyle(.inset)
+        .overlay {
+            if results.isEmpty {
+                ContentUnavailableView.search(text: model.query)
+            }
+        }
+    }
+}

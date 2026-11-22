@@ -1,0 +1,48 @@
+name: Lyrebird
+options:
+  bundleIdPrefix: com.maderastudios
+  deploymentTarget:
+    macOS: "27.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: "YES"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: A6D5H8NV7F
+targets:
+  Lyrebird:
+    type: application
+    platform: macOS
+    sources: [Lyrebird]
+    info:
+      path: Lyrebird/Info.plist
+      properties:
+        CFBundleDisplayName: Lyrebird
+        LSApplicationCategoryType: public.app-category.music
+        NSHumanReadableCopyright: ""
+        NSLocalNetworkUsageDescription: Lyrebird's player appears as a Spotify Connect device on your network so you can pair it from your phone.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.maderastudios.lyrebird
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: Apple Development
+        ENABLE_HARDENED_RUNTIME: "YES"
+        GENERATE_INFOPLIST_FILE: "NO"
+        MTL_FAST_MATH: "YES"
+    scheme:
+      testTargets: [LyrebirdTests]
+  LyrebirdTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [LyrebirdTests]
+    dependencies:
+      - target: Lyrebird
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.maderastudios.lyrebird.tests
+        GENERATE_INFOPLIST_FILE: "YES"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Lyrebird.app/Contents/MacOS/Lyrebird"
+        BUNDLE_LOADER: "$(TEST_HOST)"
