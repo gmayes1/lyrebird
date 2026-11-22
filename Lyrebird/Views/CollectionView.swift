@@ -11,6 +11,7 @@ struct CollectionView: View {
     @State private var collection: Collection?
     @State private var isLoading = true
     @State private var selection: Set<TrackEntry.ID> = []
+    @State private var revealed = false
 
     var body: some View {
         Group {
@@ -18,6 +19,7 @@ struct CollectionView: View {
                 List(selection: $selection) {
                     header(collection)
                         .listRowSeparator(.hidden)
+                        .reveal(0, shown: revealed)
                     if !collection.isListable {
                         Text("Spotify only lets personal apps list the songs of playlists you made or collaborate on. Play still works and the queue fills in as it plays.")
                             .font(.callout)
@@ -28,11 +30,13 @@ struct CollectionView: View {
                     ForEach(collection.entries) { entry in
                         TrackRow(number: entry.number, track: entry.track, showsAlbum: collection.uri?.contains(":album:") != true)
                             .listRowSeparator(.hidden)
+                            .reveal(entry.number, shown: revealed)
                     }
                 }
                 .listStyle(.inset)
                 .scrollContentBackground(.hidden)
                 .environment(\.defaultMinListRowHeight, 24)
+                .task { revealed = true }
                 .contextMenu(forSelectionType: TrackEntry.ID.self) { ids in
                     let chosen = Self.tracks(ids, in: collection)
                     if let first = chosen.first {
@@ -49,6 +53,7 @@ struct CollectionView: View {
             } else if isLoading {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .transition(.opacity)
             } else {
                 ContentUnavailableView(
                     "Couldn't Load",
@@ -111,6 +116,7 @@ struct CollectionView: View {
 struct TrackRow: View {
     @Environment(AppModel.self) private var model
     @Environment(\.backgroundProminence) private var prominence
+    @Environment(\.accessibilityReduceMotion) private var reduce
     var number: Int
     var track: Track
     var showsAlbum = true
@@ -125,14 +131,17 @@ struct TrackRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Group {
+            ZStack(alignment: .trailing) {
                 if isCurrent {
                     Image(systemName: model.player.isPlaying ? "waveform" : "pause.fill")
-                        .symbolEffect(.variableColor.iterative, isActive: model.player.isPlaying)
+                        .symbolEffect(.variableColor.iterative, isActive: model.player.isPlaying && !reduce)
+                        .contentTransition(.symbolEffect(.replace))
                         .foregroundStyle(highlight)
+                        .transition(reduce ? .opacity : .scale(scale: 0.6).combined(with: .opacity))
                 } else {
                     Text(number, format: .number)
                         .foregroundStyle(.tertiary)
+                        .transition(.opacity)
                 }
             }
             .font(.caption.monospacedDigit())
@@ -157,6 +166,7 @@ struct TrackRow: View {
         .font(.callout)
         .lineLimit(1)
         .opacity(track.canPlay ? 1 : 0.4)
+        .animation(Motion.enter, value: isCurrent)
     }
 }
 
@@ -166,16 +176,19 @@ struct ArtworkView: View {
     var symbol = "music.note"
 
     var body: some View {
-        AsyncImage(request: url.map(ArtworkCache.request)) { image in
-            image.resizable().aspectRatio(contentMode: .fill)
-        } placeholder: {
-            Rectangle()
-                .fill(.white.opacity(0.08))
-                .overlay {
-                    Image(systemName: symbol)
-                        .font(.system(size: side * 0.3))
-                        .foregroundStyle(.tint)
-                }
+        AsyncImage(request: url.map(ArtworkCache.request), transaction: Transaction(animation: Motion.enter)) { phase in
+            if let image = phase.image {
+                image.resizable().aspectRatio(contentMode: .fill)
+                    .transition(.opacity)
+            } else {
+                Rectangle()
+                    .fill(.white.opacity(0.08))
+                    .overlay {
+                        Image(systemName: symbol)
+                            .font(.system(size: side * 0.3))
+                            .foregroundStyle(.tint)
+                    }
+            }
         }
         .frame(width: side, height: side)
         .clipShape(.rect(cornerRadius: max(3, side * 0.05)))
@@ -184,34 +197,52 @@ struct ArtworkView: View {
 
 struct AlbumGrid: View {
     var albums: [Album]
+    @State private var revealed = false
 
     var body: some View {
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 128, maximum: 160), spacing: 14)], spacing: 16) {
-                ForEach(albums) { album in
+                ForEach(albums.enumerated(), id: \.element.id) { index, album in
                     NavigationLink(value: album) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            ArtworkView(url: album.images?.best(for: 160), side: 128)
-                            Text(album.name)
-                                .font(.callout.weight(.medium))
-                                .lineLimit(1)
-                            Text(album.artistLine)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
-                        .frame(width: 128, alignment: .leading)
+                        AlbumCard(album: album)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
+                    .reveal(index, shown: revealed)
                 }
             }
             .padding(16)
         }
+        .task { revealed = true }
         .overlay {
             if albums.isEmpty {
                 ContentUnavailableView("No Saved Albums", systemImage: "square.stack")
             }
         }
+    }
+}
+
+struct AlbumCard: View {
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    var album: Album
+    @State private var hovering = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ArtworkView(url: album.images?.best(for: 160), side: 128)
+                .scaleEffect(hovering && !reduce ? 1.04 : 1)
+                .shadow(color: .black.opacity(hovering ? 0.45 : 0), radius: 14, y: 8)
+            Text(album.name)
+                .font(.callout.weight(.medium))
+                .lineLimit(1)
+            Text(album.artistLine)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .frame(width: 128, alignment: .leading)
+        .contentShape(.rect)
+        .onHover { hovering = $0 }
+        .animation(Motion.hover, value: hovering)
     }
 }
 

@@ -184,6 +184,8 @@ struct Sidebar: View {
             .scrollContentBackground(.hidden)
             .scrollIndicators(.never)
             .environment(\.sidebarRowSize, .small)
+            .animation(Motion.enter, value: model.playlists.count)
+            .animation(Motion.enter, value: model.query.isEmpty)
             .overlay(alignment: .bottom) {
                 if model.isLoadingLibrary {
                     ProgressView().controlSize(.small).padding(8)

@@ -2,22 +2,30 @@ import SwiftUI
 
 struct TransportBar: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var nextTaps = 0
+    @State private var backTaps = 0
 
     var body: some View {
         let player = model.player
         HStack(spacing: 16) {
             HStack(spacing: 10) {
-                ArtworkView(url: player.item?.cover(preferring: ["default", "small", "large"]), side: 40)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(player.item?.name ?? "Nothing playing")
-                        .font(.callout.weight(.medium))
-                        .lineLimit(1)
-                    Text(problem ?? player.item?.artistLine ?? statusLine)
-                        .help(problem ?? "")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                SwapArtwork(url: player.item?.cover(preferring: ["default", "small", "large"]), side: 40)
+                ZStack(alignment: .leading) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(player.item?.name ?? "Nothing playing")
+                            .font(.callout.weight(.medium))
+                            .lineLimit(1)
+                        Text(problem ?? player.item?.artistLine ?? statusLine)
+                            .help(problem ?? "")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    .id(player.item?.uri)
+                    .transition(Motion.riseTransition(reduce: reduce))
                 }
+                .animation(Motion.swap, value: player.item?.uri)
             }
             .frame(minWidth: 110, maxWidth: .infinity, alignment: .leading)
 
@@ -25,19 +33,31 @@ struct TransportBar: View {
                 HStack(spacing: 18) {
                     Button("Shuffle", systemImage: "shuffle") { player.toggleShuffle() }
                         .foregroundStyle(player.options.shuffle ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                    Button("Previous", systemImage: "backward.fill") { player.back() }
+                        .symbolEffect(.bounce, options: .speed(1.4), value: reduce ? false : player.options.shuffle)
+                        .animation(Motion.hover, value: player.options.shuffle)
+                    Button("Previous", systemImage: "backward.fill") {
+                        backTaps += 1
+                        player.back()
+                    }
+                    .symbolEffect(.bounce.byLayer, options: .speed(1.6), value: reduce ? 0 : backTaps)
                     Button(player.isPlaying ? "Pause" : "Play", systemImage: player.isPlaying ? "pause.fill" : "play.fill") {
                         player.toggle()
                     }
                     .font(.title2)
-                    .contentTransition(.symbolEffect(.replace))
-                    Button("Next", systemImage: "forward.fill") { player.next() }
+                    .contentTransition(.symbolEffect(.replace.magic(fallback: .replace)))
+                    Button("Next", systemImage: "forward.fill") {
+                        nextTaps += 1
+                        player.next()
+                    }
+                    .symbolEffect(.bounce.byLayer, options: .speed(1.6), value: reduce ? 0 : nextTaps)
                     Button("Repeat", systemImage: player.options.repeatMode == .track ? "repeat.1" : "repeat") {
                         player.cycleRepeat()
                     }
                     .foregroundStyle(player.options.repeatMode == .off ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
+                    .contentTransition(.symbolEffect(.replace))
+                    .animation(Motion.hover, value: player.options.repeatMode)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
                 .labelStyle(.iconOnly)
                 .disabled(!player.isLoggedIn)
 
@@ -47,8 +67,11 @@ struct TransportBar: View {
             .layoutPriority(1)
 
             HStack(spacing: 10) {
-                Image(systemName: "speaker.wave.2")
+                Image(systemName: player.volume == 0 ? "speaker.slash.fill" : "speaker.wave.3.fill",
+                      variableValue: Double(player.volume) / 100)
+                    .contentTransition(.symbolEffect(.replace))
                     .foregroundStyle(.secondary)
+                    .frame(width: 22, alignment: .leading)
                 Slider(
                     value: Binding(
                         get: { Double(player.volume) },
@@ -86,6 +109,7 @@ struct TransportBar: View {
 
 struct Scrubber: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var dragged: Double?
 
     var body: some View {
@@ -93,8 +117,11 @@ struct Scrubber: View {
         TimelineView(.animation(minimumInterval: 0.5, paused: !player.isPlaying || dragged != nil)) { timeline in
             let duration = Double(player.durationMs ?? 0)
             let position = dragged ?? player.position(at: timeline.date)
+            let seconds = Int(position / 1000)
             HStack(spacing: 8) {
-                Text(Duration.milliseconds(Int(position)), format: .time(pattern: .minuteSecond))
+                Text(Duration.seconds(seconds), format: .time(pattern: .minuteSecond))
+                    .contentTransition(.numericText(value: Double(seconds)))
+                    .animation(reduce || dragged != nil ? nil : .snappy(duration: 0.3), value: seconds)
                 Slider(
                     value: Binding(get: { position }, set: { dragged = $0 }),
                     in: 0 ... max(duration, 1)
@@ -107,6 +134,8 @@ struct Scrubber: View {
                 .controlSize(.mini)
                 .disabled(duration == 0)
                 Text(Duration.milliseconds(Int(duration)), format: .time(pattern: .minuteSecond))
+                    .contentTransition(.numericText())
+                    .animation(Motion.swap, value: Int(duration))
             }
             .font(.caption.monospacedDigit())
             .foregroundStyle(.secondary)
@@ -116,13 +145,17 @@ struct Scrubber: View {
 
 struct SleeveView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
         let player = model.player
+        let upcoming = player.upcoming.filter { !$0.item.name.isEmpty }
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                ArtworkView(url: player.item?.cover(), side: 244)
-                    .shadow(color: .black.opacity(0.45), radius: 22, y: 12)
+                SwapArtwork(url: player.item?.cover(), side: 244)
+                    .scaleEffect(player.isPlaying || reduce ? 1 : 0.92)
+                    .shadow(color: .black.opacity(player.isPlaying ? 0.5 : 0.25), radius: player.isPlaying ? 24 : 12, y: player.isPlaying ? 14 : 6)
+                    .animation(.spring(duration: 0.6, bounce: 0.25), value: player.isPlaying)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 8)
                 if model.engine.phase == .pairing {
@@ -137,46 +170,55 @@ struct SleeveView: View {
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(.white.opacity(0.08), in: .rect(cornerRadius: 10))
+                    .transition(Motion.riseTransition(reduce: reduce))
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(player.item?.name ?? "Nothing playing")
-                        .font(.system(.title3, design: .serif, weight: .semibold))
-                    Text(player.item?.artistLine ?? "")
-                        .font(.callout)
-                        .foregroundStyle(.white.opacity(0.75))
-                    if let album = player.item?.parent?.name {
-                        Text(album)
-                            .font(.caption)
-                            .foregroundStyle(.white.opacity(0.55))
+                ZStack(alignment: .topLeading) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(player.item?.name ?? "Nothing playing")
+                            .font(.system(.title3, design: .serif, weight: .semibold))
+                        Text(player.item?.artistLine ?? "")
+                            .font(.callout)
+                            .foregroundStyle(.white.opacity(0.75))
+                        if let album = player.item?.parent?.name {
+                            Text(album)
+                                .font(.caption)
+                                .foregroundStyle(.white.opacity(0.55))
+                        }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .id(player.item?.uri)
+                    .transition(Motion.riseTransition(reduce: reduce))
                 }
-                let upcoming = player.upcoming.filter { !$0.item.name.isEmpty }
+                .animation(Motion.swap, value: player.item?.uri)
                 if !upcoming.isEmpty {
                     Text("Up Next")
                         .font(.caption2.weight(.semibold))
                         .textCase(.uppercase)
                         .foregroundStyle(.white.opacity(0.55))
                         .padding(.top, 6)
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(upcoming.prefix(30)) { entry in
-                            HStack(spacing: 8) {
-                                ArtworkView(url: entry.item.cover(preferring: ["small", "default"]), side: 26)
-                                VStack(alignment: .leading, spacing: 0) {
-                                    Text(entry.item.name).font(.callout).lineLimit(1)
-                                    Text(entry.item.artistLine)
-                                        .font(.caption)
-                                        .foregroundStyle(.white.opacity(0.6))
-                                        .lineLimit(1)
-                                }
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(upcoming.prefix(30)) { entry in
+                        HStack(spacing: 8) {
+                            ArtworkView(url: entry.item.cover(preferring: ["small", "default"]), side: 26)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(entry.item.name).font(.callout).lineLimit(1)
+                                Text(entry.item.artistLine)
+                                    .font(.caption)
+                                    .foregroundStyle(.white.opacity(0.6))
+                                    .lineLimit(1)
                             }
                         }
+                        .transition(Motion.riseTransition(reduce: reduce))
                     }
                 }
+                .animation(reduce ? .default : Motion.move, value: upcoming.prefix(30).map(\.id))
             }
             .foregroundStyle(.white)
             .padding(.horizontal, 18)
             .padding(.bottom, 18)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .animation(Motion.enter, value: model.engine.phase == .pairing)
         }
         .scrollContentBackground(.hidden)
         .scrollIndicators(.never)

@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		05E5CC57AD6B2353FF5E2DEB /* LoopbackRedirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = F422B4F05DA91DA781C52ECA /* LoopbackRedirect.swift */; };
+		083B41823A7D525E5EA3DFA5 /* Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 036D8BE3D37AAF1C98E61410 /* Motion.swift */; };
 		0D6527D0A34F6CCD178BCFD0 /* LacquerPipelines.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9590B43584B1C394C9817CE9 /* LacquerPipelines.swift */; };
 		0FD87FAC65FCA63601A35C9C /* WebAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 733F634169C0806ACF1379DC /* WebAPI.swift */; };
 		187AF6DD3750EC1DE513CC42 /* SpotifyAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FDCE9A76F1A1C08D96E2858 /* SpotifyAccount.swift */; };
@@ -45,6 +46,7 @@
 
 /* Begin PBXFileReference section */
 		00A5F1EC891097CCD566FD90 /* Lacquer.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Lacquer.metal; sourceTree = "<group>"; };
+		036D8BE3D37AAF1C98E61410 /* Motion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Motion.swift; sourceTree = "<group>"; };
 		1B4B867707B30177707ABEB1 /* SoloistSocket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoloistSocket.swift; sourceTree = "<group>"; };
 		257245400175D8812CEFF9D7 /* LyrebirdTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LyrebirdTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		2C524C4CF01C09952C8B7C1D /* SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupView.swift; sourceTree = "<group>"; };
@@ -78,6 +80,7 @@
 			isa = PBXGroup;
 			children = (
 				47D68F02A754C473EC4CE71E /* CollectionView.swift */,
+				036D8BE3D37AAF1C98E61410 /* Motion.swift */,
 				FCDB456AF126DA8F8811FC8C /* RootView.swift */,
 				2C524C4CF01C09952C8B7C1D /* SetupView.swift */,
 				82905E02073D3AA76411BB36 /* TransportBar.swift */,
@@ -279,6 +282,7 @@
 				48F6F860A640E5DED79D4B98 /* LacquerView.swift in Sources */,
 				05E5CC57AD6B2353FF5E2DEB /* LoopbackRedirect.swift in Sources */,
 				9A3A213A51660097D35D296C /* LyrebirdApp.swift in Sources */,
+				083B41823A7D525E5EA3DFA5 /* Motion.swift in Sources */,
 				C7ADF172B100BBD8618FCDA6 /* NowPlayingBridge.swift in Sources */,
 				D0DC1178C1C5C49239CBD1C4 /* PKCE.swift in Sources */,
 				AB183DE38C04F20977745C8B /* PlayerModel.swift in Sources */,
