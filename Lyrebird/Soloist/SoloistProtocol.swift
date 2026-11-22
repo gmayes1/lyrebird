@@ -162,10 +162,24 @@ nonisolated struct PlaybackSnapshot: Decodable, Sendable {
     }
 }
 
-nonisolated struct QueueEntry: Decodable, Sendable, Hashable {
+nonisolated struct QueueEntry: Decodable, Sendable, Hashable, Identifiable {
     var uid: String
     var source: String
     var item: PlayableItem
+
+    var id: String { uid }
+
+    static func unique(_ entries: [QueueEntry]) -> [QueueEntry] {
+        var seen: [String: Int] = [:]
+        return entries.map { entry in
+            let occurrence = seen[entry.uid, default: 0]
+            seen[entry.uid] = occurrence + 1
+            guard occurrence > 0 else { return entry }
+            var renamed = entry
+            renamed.uid = "\(entry.uid)#\(occurrence)"
+            return renamed
+        }
+    }
 }
 
 nonisolated struct AuthState: Decodable, Sendable, Equatable {

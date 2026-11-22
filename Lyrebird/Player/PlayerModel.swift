@@ -60,8 +60,8 @@ final class PlayerModel {
         case let .position(next):
             anchor = next
         case let .queue(before, after):
-            previous = before
-            upcoming = after
+            previous = QueueEntry.unique(before)
+            upcoming = QueueEntry.unique(after)
         case .accepted:
             lastFailure = nil
         case let .failure(message):

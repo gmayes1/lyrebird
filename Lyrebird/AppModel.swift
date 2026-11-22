@@ -15,7 +15,18 @@ struct Collection: Hashable {
     var uri: String?
     var artwork: URL?
     var tracks: [Track]
-    var isListable = true
+    var entries: [TrackEntry]
+    var isListable: Bool
+
+    init(title: String, subtitle: String, uri: String?, artwork: URL?, tracks: [Track], isListable: Bool = true) {
+        self.title = title
+        self.subtitle = subtitle
+        self.uri = uri
+        self.artwork = artwork
+        self.tracks = tracks
+        self.entries = TrackEntry.entries(for: tracks)
+        self.isListable = isListable
+    }
 }
 
 @Observable

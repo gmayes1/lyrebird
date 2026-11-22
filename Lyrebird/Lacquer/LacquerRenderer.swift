@@ -23,7 +23,7 @@ nonisolated struct Swatch: Sendable {
 
     @concurrent
     static func load(_ url: URL) async -> Swatch? {
-        guard let (data, _) = try? await URLSession.shared.data(from: url) else { return nil }
+        guard let (data, _) = try? await ArtworkCache.session.data(for: ArtworkCache.request(url)) else { return nil }
         return decode(data)
     }
 

@@ -75,6 +75,15 @@ import Testing
         #expect(upcoming.first?.source == "queue")
     }
 
+    @Test func `repeated queue entries get unique ids`() throws {
+        let json = #"{"type":"queue_changed","previous":[],"upcoming":[{"uid":"x","source":"queue","item":{"uri":"spotify:track:x","entity_type":"track","decorations":{}}},{"uid":"x","source":"queue","item":{"uri":"spotify:track:x","entity_type":"track","decorations":{}}}]}"#
+        guard case let .queue(_, upcoming) = try SoloistEvent.decode(Data(json.utf8)) else {
+            Issue.record("expected queue_changed")
+            return
+        }
+        #expect(QueueEntry.unique(upcoming).map(\.id) == ["x", "x#1"])
+    }
+
     @Test func `commands encode as documented`() throws {
         #expect(try SoloistCommand.state.encoded() == #"{"command":"get_state","type":"command"}"#)
         #expect(try SoloistCommand.seek(to: 30000).encoded() == #"{"command":"seek","position_ms":30000,"type":"command"}"#)
@@ -232,6 +241,15 @@ import Testing
         #expect(page.items[0].item.canPlay)
         #expect(!page.items[1].item.canPlay)
         #expect(page.next == nil)
+    }
+
+    @Test func `a track listed twice keeps a distinct, stable row identity`() {
+        let track = { (uri: String) in Track(uri: uri, name: uri, durationMs: 1, artists: []) }
+        let tracks = [track("spotify:track:a"), track("spotify:track:b"), track("spotify:track:a")]
+        let entries = TrackEntry.entries(for: tracks)
+        #expect(entries.map(\.id) == ["spotify:track:a", "spotify:track:b", "spotify:track:a#1"])
+        #expect(entries.map(\.number) == [1, 2, 3])
+        #expect(TrackEntry.entries(for: tracks) == entries)
     }
 
     @Test func `artwork picks the smallest image that covers the size`() {

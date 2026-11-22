@@ -129,6 +129,39 @@ nonisolated struct DeviceList: Decodable, Sendable {
     var devices: [ConnectDevice]
 }
 
+nonisolated struct TrackEntry: Sendable, Hashable, Identifiable {
+    var id: String
+    var number: Int
+    var track: Track
+
+    static func entries(for tracks: [Track]) -> [TrackEntry] {
+        var seen: [String: Int] = [:]
+        return tracks.enumerated().map { index, track in
+            let occurrence = seen[track.uri, default: 0]
+            seen[track.uri] = occurrence + 1
+            let id = occurrence == 0 ? track.uri : "\(track.uri)#\(occurrence)"
+            return TrackEntry(id: id, number: index + 1, track: track)
+        }
+    }
+}
+
+nonisolated enum ArtworkCache {
+    static let session: URLSession = {
+        let configuration = URLSessionConfiguration.default
+        configuration.urlCache = URLCache(
+            memoryCapacity: 32 * 1024 * 1024,
+            diskCapacity: 256 * 1024 * 1024,
+            directory: URL.cachesDirectory.appending(path: "Lyrebird/Artwork")
+        )
+        configuration.requestCachePolicy = .returnCacheDataElseLoad
+        return URLSession(configuration: configuration)
+    }()
+
+    static func request(_ url: URL) -> URLRequest {
+        URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad)
+    }
+}
+
 nonisolated extension Sequence<Artwork> {
     func best(for points: CGFloat) -> URL? {
         let wanted = Int(points * 2)

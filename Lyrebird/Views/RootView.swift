@@ -57,7 +57,7 @@ struct RootView: View {
                     }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                TransportBar(showsSleeve: $showsSleeve)
+                TransportBar()
             }
         }
         .onKeyPress(.space) {
@@ -72,7 +72,15 @@ struct RootView: View {
         .inspector(isPresented: $showsSleeve) {
             SleeveView()
                 .inspectorColumnWidth(min: 260, ideal: 320, max: 420)
+                .toolbar {
+                    ToolbarItem(placement: .primaryAction) {
+                        Toggle("Now Playing", systemImage: "sidebar.trailing", isOn: $showsSleeve)
+                            .help("Show or hide the now-playing sleeve")
+                    }
+                    .visibilityPriority(.high)
+                }
         }
+        .asyncImageURLSession(ArtworkCache.session)
     }
 }
 

@@ -10,11 +10,12 @@ struct CollectionView: View {
     var source: Source
     @State private var collection: Collection?
     @State private var isLoading = true
+    @State private var selection: Set<TrackEntry.ID> = []
 
     var body: some View {
         Group {
             if let collection {
-                List {
+                List(selection: $selection) {
                     header(collection)
                         .listRowSeparator(.hidden)
                     if !collection.isListable {
@@ -24,17 +25,24 @@ struct CollectionView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .listRowSeparator(.hidden)
                     }
-                    ForEach(Array(collection.tracks.enumerated()), id: \.offset) { index, track in
-                        TrackRow(number: index + 1, track: track, showsAlbum: collection.uri?.contains(":album:") != true)
-                            .contentShape(.rect)
-                            .onTapGesture(count: 2) { model.play(track, in: collection) }
-                            .contextMenu {
-                                Button("Play") { model.play(track, in: collection) }
-                                Button("Add to Queue") { model.player.enqueue(uri: track.uri) }
-                            }
+                    ForEach(collection.entries) { entry in
+                        TrackRow(number: entry.number, track: entry.track, showsAlbum: collection.uri?.contains(":album:") != true)
                     }
                 }
                 .listStyle(.inset)
+                .contextMenu(forSelectionType: TrackEntry.ID.self) { ids in
+                    let chosen = Self.tracks(ids, in: collection)
+                    if let first = chosen.first {
+                        Button("Play") { model.play(first, in: collection) }
+                        Button(chosen.count == 1 ? "Add to Queue" : "Add \(chosen.count) to Queue") {
+                            chosen.forEach { model.player.enqueue(uri: $0.uri) }
+                        }
+                    }
+                } primaryAction: { ids in
+                    if let first = Self.tracks(ids, in: collection).first {
+                        model.play(first, in: collection)
+                    }
+                }
             } else if isLoading {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -82,6 +90,10 @@ struct CollectionView: View {
         .padding(.vertical, 12)
     }
 
+    static func tracks(_ ids: Set<TrackEntry.ID>, in collection: Collection) -> [Track] {
+        collection.entries.filter { ids.contains($0.id) }.map(\.track)
+    }
+
     static func length(of tracks: [Track]) -> String {
         let seconds = tracks.reduce(0) { $0 + $1.durationMs } / 1000
         return Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
@@ -90,6 +102,7 @@ struct CollectionView: View {
 
 struct TrackRow: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.backgroundProminence) private var prominence
     var number: Int
     var track: Track
     var showsAlbum = true
@@ -98,13 +111,17 @@ struct TrackRow: View {
         model.player.item?.uri == track.uri
     }
 
+    private var highlight: AnyShapeStyle {
+        isCurrent && prominence != .increased ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary)
+    }
+
     var body: some View {
         HStack(spacing: 12) {
             Group {
                 if isCurrent {
                     Image(systemName: model.player.isPlaying ? "waveform" : "pause.fill")
                         .symbolEffect(.variableColor.iterative, isActive: model.player.isPlaying)
-                        .foregroundStyle(.tint)
+                        .foregroundStyle(highlight)
                 } else {
                     Text(number, format: .number)
                         .foregroundStyle(.tertiary)
@@ -115,7 +132,7 @@ struct TrackRow: View {
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(track.name)
-                    .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                    .foregroundStyle(highlight)
                     .lineLimit(1)
                 Text(track.artistLine)
                     .font(.callout)
@@ -144,7 +161,7 @@ struct ArtworkView: View {
     var side: CGFloat
 
     var body: some View {
-        AsyncImage(url: url) { image in
+        AsyncImage(request: url.map(ArtworkCache.request)) { image in
             image.resizable().aspectRatio(contentMode: .fill)
         } placeholder: {
             Rectangle()
@@ -195,20 +212,16 @@ struct AlbumGrid: View {
 
 struct SearchView: View {
     @Environment(AppModel.self) private var model
+    @State private var selection: Set<Track.ID> = []
 
     var body: some View {
         let results = model.results
-        List {
-            if let tracks = results.tracks?.items, !tracks.isEmpty {
+        let tracks = results.tracks?.items ?? []
+        List(selection: $selection) {
+            if !tracks.isEmpty {
                 Section("Songs") {
-                    ForEach(Array(tracks.enumerated()), id: \.offset) { index, track in
+                    ForEach(tracks.enumerated(), id: \.element.id) { index, track in
                         TrackRow(number: index + 1, track: track)
-                            .contentShape(.rect)
-                            .onTapGesture(count: 2) { model.play(track, in: nil) }
-                            .contextMenu {
-                                Button("Play") { model.play(track, in: nil) }
-                                Button("Add to Queue") { model.player.enqueue(uri: track.uri) }
-                            }
                     }
                 }
             }
@@ -243,6 +256,19 @@ struct SearchView: View {
             }
         }
         .listStyle(.inset)
+        .contextMenu(forSelectionType: Track.ID.self) { ids in
+            let chosen = tracks.filter { ids.contains($0.id) }
+            if let first = chosen.first {
+                Button("Play") { model.play(first, in: nil) }
+                Button(chosen.count == 1 ? "Add to Queue" : "Add \(chosen.count) to Queue") {
+                    chosen.forEach { model.player.enqueue(uri: $0.uri) }
+                }
+            }
+        } primaryAction: { ids in
+            if let first = tracks.first(where: { ids.contains($0.id) }) {
+                model.play(first, in: nil)
+            }
+        }
         .overlay {
             if results.isEmpty {
                 ContentUnavailableView.search(text: model.query)

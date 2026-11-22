@@ -2,7 +2,6 @@ import SwiftUI
 
 struct TransportBar: View {
     @Environment(AppModel.self) private var model
-    @Binding var showsSleeve: Bool
 
     var body: some View {
         let player = model.player
@@ -58,10 +57,7 @@ struct TransportBar: View {
                     in: 0 ... 100
                 )
                 .controlSize(.small)
-                .frame(width: 90)
-                Toggle("Sleeve", systemImage: "sidebar.trailing", isOn: $showsSleeve)
-                    .toggleStyle(.button)
-                    .labelStyle(.iconOnly)
+                .frame(width: 110)
             }
             .frame(minWidth: 180, maxWidth: .infinity, alignment: .trailing)
         }
@@ -96,9 +92,9 @@ struct Scrubber: View {
 
     var body: some View {
         let player = model.player
-        TimelineView(.periodic(from: .now, by: 0.5)) { timeline in
+        TimelineView(.animation(minimumInterval: 0.5, paused: !player.isPlaying || dragged != nil)) { timeline in
             let duration = Double(player.durationMs ?? 0)
-            let position = dragged ?? player.position(at: player.isPlaying ? timeline.date : .now)
+            let position = dragged ?? player.position(at: timeline.date)
             HStack(spacing: 8) {
                 Text(Duration.milliseconds(Int(position)), format: .time(pattern: .minuteSecond))
                 Slider(
@@ -166,7 +162,7 @@ struct SleeveView: View {
                             .textCase(.uppercase)
                             .foregroundStyle(.white.opacity(0.55))
                             .padding(.top, 10)
-                        ForEach(Array(upcoming.prefix(12).enumerated()), id: \.offset) { _, entry in
+                        ForEach(upcoming.prefix(12)) { entry in
                             HStack(spacing: 10) {
                                 ArtworkView(url: entry.item.cover(preferring: ["small", "default"]), side: 30)
                                 VStack(alignment: .leading, spacing: 0) {
