@@ -1,14 +1,17 @@
 #include <metal_stdlib>
 using namespace metal;
 
+constant int lacquerOctaves [[function_constant(0)]];
+constant bool lacquerSheen [[function_constant(1)]];
+
 struct LacquerUniforms {
     float2 resolution;
     float time;
     float blend;
     float dim;
+    float headroom;
     float pad0;
     float pad1;
-    float pad2;
 };
 
 struct LacquerVertex {
@@ -25,7 +28,7 @@ vertex LacquerVertex lacquerVertex(uint vertexID [[vertex_id]]) {
 }
 
 static float2 drift(float2 p, float t) {
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < lacquerOctaves; i++) {
         float f = float(i);
         float2 swirl = sin(p.yx * (1.35 + 0.55 * f) + t * (0.13 + 0.05 * f) + float2(1.7 * f, 2.9 * f + 0.6));
         p += swirl * (0.42 / (1.0 + f));
@@ -40,10 +43,11 @@ static float grain(float2 p) {
 static float3 pool(texture2d<float> art, sampler s, float2 uv) {
     const float r = 0.045;
     float3 sum = art.sample(s, uv).rgb * 0.28;
-    sum += art.sample(s, uv + float2(r, 0.0)).rgb * 0.12;
-    sum += art.sample(s, uv - float2(r, 0.0)).rgb * 0.12;
-    sum += art.sample(s, uv + float2(0.0, r)).rgb * 0.12;
-    sum += art.sample(s, uv - float2(0.0, r)).rgb * 0.12;
+    sum += art.sample(s, uv + float2(r, 0.0)).rgb * 0.18;
+    sum += art.sample(s, uv - float2(r, 0.0)).rgb * 0.18;
+    sum += art.sample(s, uv + float2(0.0, r)).rgb * 0.18;
+    sum += art.sample(s, uv - float2(0.0, r)).rgb * 0.18;
+    sum *= 0.6667;
     sum += art.sample(s, uv + float2(r, r) * 0.7).rgb * 0.06;
     sum += art.sample(s, uv - float2(r, r) * 0.7).rgb * 0.06;
     sum += art.sample(s, uv + float2(r, -r) * 0.7).rgb * 0.06;
@@ -67,15 +71,17 @@ fragment float4 lacquerFragment(LacquerVertex in [[stage_in]],
     float3 color = mix(before, now, smoothstep(0.0, 1.0, uniforms.blend));
 
     float luminance = dot(color, float3(0.2126, 0.7152, 0.0722));
-    color = mix(float3(luminance), color, 1.18);
+    color = max(mix(float3(luminance), color, 1.18), 0.0);
 
-    float2 ridge = drift(centered * 2.3 + 4.0, uniforms.time * 1.4);
-    float sheen = pow(saturate(0.5 + 0.5 * sin(ridge.x * 2.2 + ridge.y * 1.4)), 9.0);
-    color += sheen * 0.05 * (0.4 + luminance);
+    if (lacquerSheen) {
+        float2 ridge = drift(centered * 2.3 + 4.0, uniforms.time * 1.4);
+        float sheen = pow(saturate(0.5 + 0.5 * sin(ridge.x * 2.2 + ridge.y * 1.4)), 9.0);
+        color += sheen * (0.4 + luminance) * mix(0.05, 0.35, saturate(uniforms.headroom - 1.0));
+    }
 
     float vignette = smoothstep(1.05, 0.25, length(centered));
     color *= mix(0.55, 1.0, vignette) * uniforms.dim;
 
     color += (grain(in.position.xy) - 0.5) * (1.5 / 255.0);
-    return float4(saturate(color), 1.0);
+    return float4(clamp(color, 0.0, uniforms.headroom), 1.0);
 }

@@ -1,4 +1,5 @@
 import Foundation
+import Metal
 import Testing
 @testable import Lyrebird
 
@@ -269,5 +270,105 @@ import Testing
         let body = Data(#"{"error":{"status":404,"message":"Device not found"}}"#.utf8)
         #expect(WebAPI.message(in: body) == "Device not found")
         #expect(WebAPI.message(in: Data()) == "")
+    }
+}
+
+@Suite(.serialized) @MainActor struct LacquerTests {
+    private static func swatch(_ pixel: (Int, Int) -> (UInt8, UInt8, UInt8)) -> Swatch {
+        var pixels: [UInt8] = []
+        pixels.reserveCapacity(Swatch.side * Swatch.side * 4)
+        for y in 0 ..< Swatch.side {
+            for x in 0 ..< Swatch.side {
+                let (r, g, b) = pixel(x, y)
+                pixels += [r, g, b, 255]
+            }
+        }
+        return Swatch(pixels: pixels)
+    }
+
+    private static func target(_ renderer: LacquerRenderer, _ output: LacquerOutput) throws -> any MTLTexture {
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: output.pixelFormat, width: 96, height: 64, mipmapped: false)
+        descriptor.usage = .renderTarget
+        descriptor.storageMode = .shared
+        return try #require(renderer.device.makeTexture(descriptor: descriptor))
+    }
+
+    private static func meanRGB(_ texture: any MTLTexture, _ output: LacquerOutput) -> SIMD3<Double> {
+        let count = texture.width * texture.height
+        let region = MTLRegionMake2D(0, 0, texture.width, texture.height)
+        var sum = SIMD3<Double>.zero
+        switch output {
+        case .standard:
+            var bytes = [UInt8](repeating: 0, count: count * 4)
+            texture.getBytes(&bytes, bytesPerRow: texture.width * 4, from: region, mipmapLevel: 0)
+            for i in 0 ..< count {
+                sum += SIMD3(Double(bytes[i * 4 + 2]), Double(bytes[i * 4 + 1]), Double(bytes[i * 4])) / 255
+            }
+        case .extended:
+            var halves = [Float16](repeating: 0, count: count * 4)
+            texture.getBytes(&halves, bytesPerRow: texture.width * 8, from: region, mipmapLevel: 0)
+            for i in 0 ..< count {
+                sum += SIMD3(Double(halves[i * 4]), Double(halves[i * 4 + 1]), Double(halves[i * 4 + 2]))
+            }
+        }
+        return sum / Double(count)
+    }
+
+    private static func temporaryDirectory() -> URL {
+        URL.temporaryDirectory.appending(path: "lacquer-tests-\(UUID().uuidString)")
+    }
+
+    @Test(arguments: LacquerQuality.allCases, LacquerOutput.allCases)
+    func `the cover's colour comes through every specialised pipeline`(quality: LacquerQuality, output: LacquerOutput) throws {
+        let renderer = try #require(LacquerRenderer(archiveDirectory: nil))
+        renderer.quality = quality
+        renderer.show(Self.swatch { _, _ in (220, 40, 30) })
+        renderer.advance(by: 2, flowing: false)
+        let texture = try Self.target(renderer, output)
+        #expect(renderer.render(into: texture, headroom: 1))
+        let mean = Self.meanRGB(texture, output)
+        #expect(mean.x > mean.y * 2 && mean.x > mean.z * 2, "mean \(mean)")
+        #expect(mean.x > 0.1)
+    }
+
+    @Test func `the full and light shaders really are different programs`() throws {
+        let renderer = try #require(LacquerRenderer(archiveDirectory: nil))
+        renderer.show(Self.swatch { x, y in (UInt8(x * 4), UInt8(y * 4), 60) })
+        renderer.advance(by: 2, flowing: false)
+        var means: [SIMD3<Double>] = []
+        for quality in LacquerQuality.allCases {
+            renderer.quality = quality
+            let texture = try Self.target(renderer, .standard)
+            #expect(renderer.render(into: texture))
+            means.append(Self.meanRGB(texture, .standard))
+        }
+        #expect(means[0] != means[1])
+    }
+
+    @Test func `an uploaded cover replaces the previous one after the cross-fade`() throws {
+        let renderer = try #require(LacquerRenderer(archiveDirectory: nil))
+        renderer.show(Self.swatch { _, _ in (220, 40, 30) })
+        renderer.advance(by: 2, flowing: false)
+        let texture = try Self.target(renderer, .standard)
+        #expect(renderer.render(into: texture))
+        renderer.show(Self.swatch { _, _ in (30, 60, 220) })
+        renderer.advance(by: 2, flowing: false)
+        for _ in 0 ..< 4 {
+            #expect(renderer.render(into: texture))
+        }
+        let mean = Self.meanRGB(texture, .standard)
+        #expect(mean.z > mean.x * 2, "mean \(mean)")
+    }
+
+    @Test func `pipelines are written to an archive once and read back from it next time`() throws {
+        let directory = Self.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let first = try #require(LacquerRenderer(archiveDirectory: directory))
+        #expect(first.pipelines.archiveStatus == .written)
+        let archives = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+        #expect(archives.count == 1)
+        #expect(archives.first?.hasSuffix(".mtl4archive") == true)
+        let second = try #require(LacquerRenderer(archiveDirectory: directory))
+        #expect(second.pipelines.archiveStatus == .loaded)
     }
 }

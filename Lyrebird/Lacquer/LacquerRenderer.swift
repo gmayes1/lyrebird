@@ -3,15 +3,17 @@ import Foundation
 import ImageIO
 import Metal
 import QuartzCore
+import Synchronization
+import os
 
 nonisolated struct LacquerUniforms {
     var resolution: SIMD2<Float> = .zero
     var time: Float = 0
     var blend: Float = 1
     var dim: Float = 0.8
+    var headroom: Float = 1
     var pad0: Float = 0
     var pad1: Float = 0
-    var pad2: Float = 0
 }
 
 nonisolated struct Swatch: Sendable {
@@ -56,38 +58,46 @@ nonisolated struct Swatch: Sendable {
 }
 
 final class LacquerRenderer {
-    static let pixelFormat = MTLPixelFormat.bgra8Unorm_srgb
     static let slots = 3
 
     let device: any MTLDevice
+    let pipelines: LacquerPipelines
     private let queue: any MTL4CommandQueue
     private let commandBuffer: any MTL4CommandBuffer
     private let allocators: [any MTL4CommandAllocator]
-    private let pipeline: any MTLRenderPipelineState
     private let table: any MTL4ArgumentTable
     private let uniforms: any MTLBuffer
     private let sampler: any MTLSamplerState
     private let residency: any MTLResidencySet
+    private let frames: any MTLSharedEvent
     private var current: any MTLTexture
     private var previous: any MTLTexture
-    private var frame = 0
+    private var pendingUploads: [(staging: any MTLBuffer, texture: any MTLTexture)] = []
+    private var retired: [(frame: UInt64, allocation: any MTLAllocation)] = []
+    private var residencyDirty = false
+    private var frame: UInt64 = 0
     private var attachedLayers = false
 
     private(set) var flowTime: Double = 0
     private(set) var blend: Float = 1
     var dim: Float = 0.8
+    var quality = LacquerQuality.full
 
     var isTransitioning: Bool { blend < 1 }
 
-    init?() {
+    init?(archiveDirectory: URL? = LacquerPipelines.archiveDirectory) {
         guard let device = MTLCreateSystemDefaultDevice(),
               let queue = device.makeMTL4CommandQueue(),
               let commandBuffer = device.makeCommandBuffer(),
-              let library = device.makeDefaultLibrary()
+              let library = device.makeDefaultLibrary(),
+              let pipelines = LacquerPipelines(device: device, library: library, archiveDirectory: archiveDirectory),
+              let frames = device.makeSharedEvent()
         else { return nil }
         self.device = device
         self.queue = queue
         self.commandBuffer = commandBuffer
+        self.pipelines = pipelines
+        self.frames = frames
 
         var made: [any MTL4CommandAllocator] = []
         for _ in 0 ..< Self.slots {
@@ -97,25 +107,11 @@ final class LacquerRenderer {
         allocators = made
 
         do {
-            let compiler = try device.makeCompiler(descriptor: MTL4CompilerDescriptor())
-            let vertex = MTL4LibraryFunctionDescriptor()
-            vertex.library = library
-            vertex.name = "lacquerVertex"
-            let fragment = MTL4LibraryFunctionDescriptor()
-            fragment.library = library
-            fragment.name = "lacquerFragment"
-            let descriptor = MTL4RenderPipelineDescriptor()
-            descriptor.vertexFunctionDescriptor = vertex
-            descriptor.fragmentFunctionDescriptor = fragment
-            descriptor.colorAttachments[0].pixelFormat = Self.pixelFormat
-            pipeline = try compiler.makeRenderPipelineState(descriptor: descriptor, compilerTaskOptions: nil)
-
             let tableDescriptor = MTL4ArgumentTableDescriptor()
             tableDescriptor.maxBufferBindCount = 1
             tableDescriptor.maxTextureBindCount = 2
             tableDescriptor.maxSamplerStateBindCount = 1
             table = try device.makeArgumentTable(descriptor: tableDescriptor)
-
             residency = try device.makeResidencySet(descriptor: MTLResidencySetDescriptor())
         } catch {
             return nil
@@ -130,46 +126,49 @@ final class LacquerRenderer {
         samplerDescriptor.supportArgumentBuffers = true
         guard let uniforms = device.makeBuffer(length: stride * Self.slots, options: .storageModeShared),
               let sampler = device.makeSamplerState(descriptor: samplerDescriptor),
-              let first = Self.makeTexture(device, from: .blank),
-              let second = Self.makeTexture(device, from: .blank)
+              let blank = Self.makeTexture(device)
         else { return nil }
         self.uniforms = uniforms
         self.sampler = sampler
-        current = first
-        previous = second
+        current = blank
+        previous = blank
 
         residency.addAllocation(uniforms)
-        residency.addAllocation(first)
-        residency.addAllocation(second)
+        residency.addAllocation(blank)
         residency.commit()
         queue.addResidencySet(residency)
+        stage(.blank, into: blank)
     }
 
-    private static func makeTexture(_ device: any MTLDevice, from swatch: Swatch) -> (any MTLTexture)? {
+    private static func makeTexture(_ device: any MTLDevice) -> (any MTLTexture)? {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: .rgba8Unorm_srgb, width: Swatch.side, height: Swatch.side, mipmapped: false
         )
         descriptor.usage = .shaderRead
-        descriptor.storageMode = .shared
-        guard let texture = device.makeTexture(descriptor: descriptor) else { return nil }
-        swatch.pixels.withUnsafeBytes { bytes in
-            texture.replace(
-                region: MTLRegionMake2D(0, 0, Swatch.side, Swatch.side),
-                mipmapLevel: 0,
-                withBytes: bytes.baseAddress!,
-                bytesPerRow: Swatch.side * 4
-            )
-        }
-        return texture
+        descriptor.storageMode = .private
+        return device.makeTexture(descriptor: descriptor)
+    }
+
+    private func stage(_ swatch: Swatch, into texture: any MTLTexture) {
+        let length = swatch.pixels.count
+        guard let staging = swatch.pixels.withUnsafeBytes({ bytes in
+            device.makeBuffer(bytes: bytes.baseAddress!, length: length, options: [.storageModeShared, .cpuCacheModeWriteCombined])
+        }) else { return }
+        residency.addAllocation(staging)
+        residencyDirty = true
+        pendingUploads.append((staging, texture))
     }
 
     func show(_ swatch: Swatch) {
-        guard let texture = Self.makeTexture(device, from: swatch) else { return }
-        residency.removeAllocation(previous)
+        guard let texture = Self.makeTexture(device) else { return }
+        residency.addAllocation(texture)
+        residencyDirty = true
+        stage(swatch, into: texture)
+        if previous !== current {
+            retired.append((frame, previous))
+        }
         previous = current
         current = texture
-        residency.addAllocation(texture)
-        residency.commit()
         blend = 0
     }
 
@@ -178,20 +177,61 @@ final class LacquerRenderer {
         if blend < 1 { blend = min(1, blend + Float(seconds / 1.4)) }
     }
 
-    func draw(to drawable: any CAMetalDrawable, layer: CAMetalLayer) {
+    func draw(to drawable: any CAMetalDrawable, layer: CAMetalLayer, headroom: Float) {
         if !attachedLayers {
             queue.addResidencySet(layer.residencySet)
             attachedLayers = true
         }
-        let slot = frame % Self.slots
+        guard encode(into: drawable.texture, headroom: headroom) else { return }
+        queue.waitForDrawable(drawable)
+        #if DEBUG
+        if let timing = GPUTiming.shared {
+            let options = MTL4CommitOptions()
+            options.addFeedbackHandler { feedback in timing.record(feedback.gpuEndTime - feedback.gpuStartTime) }
+            queue.commit([commandBuffer], options: options)
+        } else {
+            queue.commit([commandBuffer])
+        }
+        #else
+        queue.commit([commandBuffer])
+        #endif
+        queue.signalDrawable(drawable)
+        drawable.present()
+        queue.signalEvent(frames, value: frame)
+    }
+
+    func render(into texture: any MTLTexture, headroom: Float = 1) -> Bool {
+        residency.addAllocation(texture)
+        residency.commit()
+        defer {
+            residency.removeAllocation(texture)
+            residencyDirty = true
+        }
+        guard encode(into: texture, headroom: headroom) else { return false }
+        queue.commit([commandBuffer])
+        queue.signalEvent(frames, value: frame)
+        return frames.wait(untilSignaledValue: frame, timeoutMS: 2000)
+    }
+
+    private func encode(into target: any MTLTexture, headroom: Float) -> Bool {
+        guard let output = LacquerOutput(pixelFormat: target.pixelFormat),
+              let pipeline = pipelines.pipeline(quality: quality, output: output)
+        else { return false }
+
         frame += 1
-        let texture = drawable.texture
+        if frame > UInt64(Self.slots) {
+            _ = frames.wait(untilSignaledValue: frame - UInt64(Self.slots), timeoutMS: 100)
+        }
+        releaseFinished()
+
+        let slot = Int(frame % UInt64(Self.slots))
         let stride = MemoryLayout<LacquerUniforms>.stride
         var values = LacquerUniforms(
-            resolution: SIMD2(Float(texture.width), Float(texture.height)),
+            resolution: SIMD2(Float(target.width), Float(target.height)),
             time: Float(flowTime),
             blend: blend,
-            dim: dim
+            dim: dim,
+            headroom: output == .extended ? max(1, headroom) : 1
         )
         uniforms.contents().advanced(by: slot * stride).copyMemory(from: &values, byteCount: stride)
 
@@ -200,30 +240,86 @@ final class LacquerRenderer {
         table.setTexture(previous.gpuResourceID, index: 1)
         table.setSamplerState(sampler.gpuResourceID, index: 0)
 
-        let pass = MTL4RenderPassDescriptor()
-        pass.colorAttachments[0].texture = texture
-        pass.colorAttachments[0].loadAction = .dontCare
-        pass.colorAttachments[0].storeAction = .store
+        if residencyDirty {
+            residency.commit()
+            residencyDirty = false
+        }
 
         let allocator = allocators[slot]
         allocator.reset()
         commandBuffer.beginCommandBuffer(allocator: allocator)
+
+        if !pendingUploads.isEmpty, let copies = commandBuffer.makeComputeCommandEncoder() {
+            for upload in pendingUploads {
+                copies.copy(
+                    sourceBuffer: upload.staging,
+                    sourceOffset: 0,
+                    sourceBytesPerRow: Swatch.side * 4,
+                    sourceBytesPerImage: Swatch.side * Swatch.side * 4,
+                    sourceSize: MTLSize(width: Swatch.side, height: Swatch.side, depth: 1),
+                    destinationTexture: upload.texture,
+                    destinationSlice: 0,
+                    destinationLevel: 0,
+                    destinationOrigin: MTLOrigin()
+                )
+                retired.append((frame, upload.staging))
+            }
+            copies.barrier(afterStages: .blit, beforeQueueStages: .fragment, visibilityOptions: .device)
+            copies.endEncoding()
+            pendingUploads.removeAll()
+        }
+
+        let pass = MTL4RenderPassDescriptor()
+        pass.colorAttachments[0].texture = target
+        pass.colorAttachments[0].loadAction = .dontCare
+        pass.colorAttachments[0].storeAction = .store
+
         guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else {
             commandBuffer.endCommandBuffer()
-            return
+            return false
         }
         encoder.setRenderPipelineState(pipeline)
         encoder.setViewport(MTLViewport(
-            originX: 0, originY: 0, width: Double(texture.width), height: Double(texture.height), znear: 0, zfar: 1
+            originX: 0, originY: 0, width: Double(target.width), height: Double(target.height), znear: 0, zfar: 1
         ))
         encoder.setArgumentTable(table, stages: .fragment)
         encoder.drawPrimitives(primitiveType: .triangle, vertexStart: 0, vertexCount: 3)
         encoder.endEncoding()
         commandBuffer.endCommandBuffer()
+        return true
+    }
 
-        queue.waitForDrawable(drawable)
-        queue.commit([commandBuffer])
-        queue.signalDrawable(drawable)
-        drawable.present()
+    private func releaseFinished() {
+        let completed = frames.signaledValue
+        let finished = retired.filter { $0.frame <= completed }
+        guard !finished.isEmpty else { return }
+        for item in finished {
+            residency.removeAllocation(item.allocation)
+        }
+        retired.removeAll { $0.frame <= completed }
+        residencyDirty = true
     }
 }
+
+#if DEBUG
+nonisolated final class GPUTiming: Sendable {
+    static let shared: GPUTiming? = ProcessInfo.processInfo.environment["LYREBIRD_LACQUER_GPU_TIMING"] != nil ? GPUTiming() : nil
+
+    private let samples = Mutex<[Double]>([])
+    private let log = Logger(subsystem: "com.maderastudios.lyrebird", category: "lacquer")
+
+    func record(_ seconds: CFTimeInterval) {
+        let report = samples.withLock { values -> [Double]? in
+            values.append(seconds)
+            guard values.count >= 90 else { return nil }
+            defer { values.removeAll(keepingCapacity: true) }
+            return values
+        }
+        guard let report else { return }
+        let sorted = report.sorted()
+        let mean = report.reduce(0, +) / Double(report.count) * 1000
+        let p95 = sorted[Int(Double(sorted.count) * 0.95)] * 1000
+        log.notice("GPU frame mean \(String(format: "%.3f", mean), privacy: .public) ms, p95 \(String(format: "%.3f", p95), privacy: .public) ms over \(report.count) frames")
+    }
+}
+#endif

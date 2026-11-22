@@ -28,6 +28,9 @@ final class LacquerSurface: NSView, @MainActor CAMetalDisplayLinkDelegate {
     private var pendingFrames = 2
     private var loading: Task<Void, Never>?
     private var occlusion: (any NSObjectProtocol)?
+    private var screenChange: (any NSObjectProtocol)?
+    private var observers: [any NSObjectProtocol] = []
+    private var reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
 
     var isPlaying = false {
         didSet { if isPlaying != oldValue { refreshPacing() } }
@@ -43,11 +46,71 @@ final class LacquerSurface: NSView, @MainActor CAMetalDisplayLinkDelegate {
         layerContentsRedrawPolicy = .duringViewResize
         if let renderer {
             metalLayer.device = renderer.device
-            metalLayer.pixelFormat = LacquerRenderer.pixelFormat
-            metalLayer.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
             metalLayer.framebufferOnly = true
             metalLayer.isOpaque = true
             metalLayer.maximumDrawableCount = 3
+            apply(.standard)
+            watchConditions()
+        }
+    }
+
+    private var output = LacquerOutput.standard
+
+    private func apply(_ next: LacquerOutput) {
+        output = next
+        metalLayer.pixelFormat = next.pixelFormat
+        switch next {
+        case .standard:
+            metalLayer.wantsExtendedDynamicRangeContent = false
+            metalLayer.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
+        case .extended:
+            metalLayer.wantsExtendedDynamicRangeContent = true
+            metalLayer.colorspace = CGColorSpace(name: CGColorSpace.extendedLinearSRGB)
+        }
+        pendingFrames = max(pendingFrames, 2)
+    }
+
+    private func matchDisplay() {
+        let potential = window?.screen?.maximumPotentialExtendedDynamicRangeColorComponentValue ?? 1
+        let wanted: LacquerOutput = potential > 1 ? .extended : .standard
+        if wanted != output { apply(wanted) }
+        refreshPacing()
+    }
+
+    private func watchConditions() {
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.chooseQuality() }
+        })
+        observers.append(center.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.chooseQuality() }
+        })
+        observers.append(center.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.matchDisplay() }
+        })
+        observers.append(NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+                self?.refreshPacing()
+            }
+        })
+        chooseQuality()
+    }
+
+    private func chooseQuality() {
+        guard let renderer else { return }
+        let info = ProcessInfo.processInfo
+        var light = info.isLowPowerModeEnabled || info.thermalState == .serious || info.thermalState == .critical
+        #if DEBUG
+        if info.environment["LYREBIRD_LACQUER_QUALITY"] == "light" { light = true }
+        #endif
+        let quality: LacquerQuality = light ? .light : .full
+        if quality != renderer.quality {
+            renderer.quality = quality
+            pendingFrames = max(pendingFrames, 1)
+            refreshPacing()
         }
     }
 
@@ -66,6 +129,10 @@ final class LacquerSurface: NSView, @MainActor CAMetalDisplayLinkDelegate {
             NotificationCenter.default.removeObserver(occlusion)
             self.occlusion = nil
         }
+        if let screenChange {
+            NotificationCenter.default.removeObserver(screenChange)
+            self.screenChange = nil
+        }
         guard let window, renderer != nil else {
             link?.isPaused = true
             return
@@ -74,6 +141,11 @@ final class LacquerSurface: NSView, @MainActor CAMetalDisplayLinkDelegate {
             forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.refreshPacing() }
+        }
+        screenChange = NotificationCenter.default.addObserver(
+            forName: NSWindow.didChangeScreenNotification, object: window, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.matchDisplay() }
         }
         if link == nil {
             let link = CAMetalDisplayLink(metalLayer: metalLayer)
@@ -84,7 +156,7 @@ final class LacquerSurface: NSView, @MainActor CAMetalDisplayLinkDelegate {
             self.link = link
         }
         resizeDrawable()
-        refreshPacing()
+        matchDisplay()
     }
 
     override func setFrameSize(_ newSize: NSSize) {
@@ -112,9 +184,11 @@ final class LacquerSurface: NSView, @MainActor CAMetalDisplayLinkDelegate {
         return window.occlusionState.contains(.visible) && !isHiddenOrHasHiddenAncestor
     }
 
+    private var isFlowing: Bool { isPlaying && !reduceMotion }
+
     private func refreshPacing() {
         guard let link, let renderer else { return }
-        let wanted = isVisible && (isPlaying || renderer.isTransitioning || pendingFrames > 0)
+        let wanted = isVisible && (isFlowing || renderer.isTransitioning || pendingFrames > 0)
         if link.isPaused == wanted {
             link.isPaused = !wanted
             if wanted { lastTimestamp = nil }
@@ -142,10 +216,16 @@ final class LacquerSurface: NSView, @MainActor CAMetalDisplayLinkDelegate {
         loading?.cancel()
         link?.invalidate()
         link = nil
-        if let occlusion {
-            NotificationCenter.default.removeObserver(occlusion)
-            self.occlusion = nil
+        for token in [occlusion, screenChange].compactMap(\.self) {
+            NotificationCenter.default.removeObserver(token)
         }
+        occlusion = nil
+        screenChange = nil
+        for token in observers {
+            NotificationCenter.default.removeObserver(token)
+            NSWorkspace.shared.notificationCenter.removeObserver(token)
+        }
+        observers.removeAll()
     }
 
     func metalDisplayLink(_ link: CAMetalDisplayLink, needsUpdate update: CAMetalDisplayLink.Update) {
@@ -153,8 +233,9 @@ final class LacquerSurface: NSView, @MainActor CAMetalDisplayLinkDelegate {
         let now = update.targetPresentationTimestamp
         let elapsed = lastTimestamp.map { min(0.1, max(0, now - $0)) } ?? 0
         lastTimestamp = now
-        renderer.advance(by: elapsed, flowing: isPlaying)
-        renderer.draw(to: update.drawable, layer: metalLayer)
+        renderer.advance(by: elapsed, flowing: isFlowing)
+        let headroom = Float(window?.screen?.maximumExtendedDynamicRangeColorComponentValue ?? 1)
+        renderer.draw(to: update.drawable, layer: metalLayer, headroom: headroom)
         if pendingFrames > 0 { pendingFrames -= 1 }
         refreshPacing()
     }
