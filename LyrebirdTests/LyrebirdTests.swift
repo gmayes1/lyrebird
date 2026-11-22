@@ -372,3 +372,30 @@ import Testing
         #expect(second.pipelines.archiveStatus == .loaded)
     }
 }
+
+@Suite struct AccentTests {
+    private func swatch(_ pixel: (UInt8, UInt8, UInt8)) -> Swatch {
+        Swatch(pixels: Array(repeating: [pixel.0, pixel.1, pixel.2, 255], count: Swatch.side * Swatch.side).flatMap(\.self))
+    }
+
+    @Test func `grey artwork keeps the system accent`() {
+        #expect(Accent(swatch((120, 120, 120))) == nil)
+    }
+
+    @Test func `saturated artwork gives a bright accent of the same hue`() throws {
+        let accent = try #require(Accent(swatch((150, 30, 20))))
+        #expect(accent.red > accent.green && accent.red > accent.blue)
+        #expect(accent.red >= 0.8)
+    }
+
+    @Test func `the most vivid colour wins over a dull majority`() throws {
+        var pixels = swatch((90, 85, 80)).pixels
+        for index in stride(from: 0, to: pixels.count / 8, by: 4) {
+            pixels[index] = 20
+            pixels[index + 1] = 60
+            pixels[index + 2] = 230
+        }
+        let accent = try #require(Accent(Swatch(pixels: pixels)))
+        #expect(accent.blue > accent.red && accent.blue > accent.green)
+    }
+}

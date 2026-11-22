@@ -19,7 +19,7 @@ struct TransportBar: View {
                         .lineLimit(1)
                 }
             }
-            .frame(minWidth: 180, maxWidth: .infinity, alignment: .leading)
+            .frame(minWidth: 110, maxWidth: .infinity, alignment: .leading)
 
             VStack(spacing: 4) {
                 HStack(spacing: 18) {
@@ -57,15 +57,13 @@ struct TransportBar: View {
                     in: 0 ... 100
                 )
                 .controlSize(.small)
-                .frame(width: 110)
+                .frame(minWidth: 60, maxWidth: 110)
             }
-            .frame(minWidth: 180, maxWidth: .infinity, alignment: .trailing)
+            .frame(minWidth: 90, maxWidth: .infinity, alignment: .trailing)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity)
-        .background(.bar)
-        .overlay(alignment: .top) { Divider() }
     }
 
     private var problem: String? {
@@ -118,14 +116,10 @@ struct Scrubber: View {
 
 struct SleeveView: View {
     @Environment(AppModel.self) private var model
-    @AppStorage("movingSleeve") private var movingSleeve = true
 
     var body: some View {
         let player = model.player
-        ZStack {
-            LacquerView(artwork: player.item?.cover(preferring: ["default", "large", "small"]), isPlaying: player.isPlaying && movingSleeve)
-                .ignoresSafeArea()
-            ScrollView {
+        ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     ArtworkView(url: player.item?.cover(), side: 232)
                         .shadow(color: .black.opacity(0.45), radius: 22, y: 12)
@@ -180,8 +174,7 @@ struct SleeveView: View {
                 .padding(.horizontal, 22)
                 .padding(.bottom, 22)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            }
         }
-        .environment(\.colorScheme, .dark)
+        .scrollContentBackground(.hidden)
     }
 }

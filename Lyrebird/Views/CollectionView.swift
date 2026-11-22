@@ -30,6 +30,7 @@ struct CollectionView: View {
                     }
                 }
                 .listStyle(.inset)
+                .scrollContentBackground(.hidden)
                 .contextMenu(forSelectionType: TrackEntry.ID.self) { ids in
                     let chosen = Self.tracks(ids, in: collection)
                     if let first = chosen.first {
@@ -67,7 +68,7 @@ struct CollectionView: View {
 
     private func header(_ collection: Collection) -> some View {
         HStack(alignment: .bottom, spacing: 18) {
-            ArtworkView(url: collection.artwork, side: 132)
+            ArtworkView(url: collection.artwork, side: 132, symbol: source == .shelf(.liked) ? "heart.fill" : "music.note")
             VStack(alignment: .leading, spacing: 6) {
                 Text(collection.title)
                     .font(.system(.largeTitle, design: .serif, weight: .semibold))
@@ -159,17 +160,18 @@ struct TrackRow: View {
 struct ArtworkView: View {
     var url: URL?
     var side: CGFloat
+    var symbol = "music.note"
 
     var body: some View {
         AsyncImage(request: url.map(ArtworkCache.request)) { image in
             image.resizable().aspectRatio(contentMode: .fill)
         } placeholder: {
             Rectangle()
-                .fill(.quaternary)
+                .fill(.white.opacity(0.08))
                 .overlay {
-                    Image(systemName: "music.note")
+                    Image(systemName: symbol)
                         .font(.system(size: side * 0.3))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.tint)
                 }
         }
         .frame(width: side, height: side)
@@ -256,6 +258,7 @@ struct SearchView: View {
             }
         }
         .listStyle(.inset)
+        .scrollContentBackground(.hidden)
         .contextMenu(forSelectionType: Track.ID.self) { ids in
             let chosen = tracks.filter { ids.contains($0.id) }
             if let first = chosen.first {

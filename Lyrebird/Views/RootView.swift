@@ -4,6 +4,8 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @State private var shelf: Shelf? = .liked
     @State private var showsSleeve = true
+    @State private var accent: Accent?
+    @AppStorage("movingSleeve") private var movingSleeve = true
 
     private var needsSetup: Bool {
         switch model.engine.phase {
@@ -29,6 +31,7 @@ struct RootView: View {
     @ViewBuilder private var content: some View {
         if model.engine.phase == .idle {
             Color.clear
+                .frame(minWidth: 760, minHeight: 560)
         } else if needsSetup {
             ScrollView {
                 SetupView()
@@ -36,6 +39,7 @@ struct RootView: View {
                     .padding(40)
                     .frame(maxWidth: .infinity)
             }
+            .frame(minWidth: 760, minHeight: 560)
         } else {
             browser
         }
@@ -43,9 +47,11 @@ struct RootView: View {
 
     private var browser: some View {
         @Bindable var model = model
+        let cover = model.player.item?.cover(preferring: ["default", "large", "small"])
         return NavigationSplitView {
-            Sidebar(shelf: $shelf)
-                .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 300)
+            Sidebar(shelf: $shelf, accent: accent?.color)
+                .scrollContentBackground(.hidden)
+                .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 300)
         } detail: {
             NavigationStack {
                 ShelfView(shelf: shelf ?? .liked)
@@ -56,9 +62,11 @@ struct RootView: View {
                         CollectionView(source: .shelf(.playlist(playlist)))
                     }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
+            .safeAreaBar(edge: .bottom, spacing: 0) {
                 TransportBar()
             }
+            .scrollEdgeEffectStyle(.hard, for: .bottom)
+            .navigationSplitViewColumnWidth(min: 500, ideal: 720)
         }
         .onKeyPress(.space) {
             model.player.toggle()
@@ -81,20 +89,37 @@ struct RootView: View {
                 }
         }
         .asyncImageURLSession(ArtworkCache.session)
+        .frame(minWidth: showsSleeve ? 1060 : 760, minHeight: 560)
+        .background {
+            LacquerView(artwork: cover, isPlaying: model.player.isPlaying && movingSleeve)
+                .ignoresSafeArea()
+        }
+        .containerBackground(.clear, for: .window)
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        .preferredColorScheme(.dark)
+        .tint(accent?.color)
+        .animation(.easeInOut(duration: 1.2), value: accent)
+        .task(id: cover) {
+            guard let cover else { return }
+            let swatch = await Swatch.load(cover)
+            guard !Task.isCancelled else { return }
+            accent = swatch.flatMap(Accent.init)
+        }
     }
 }
 
 struct Sidebar: View {
     @Environment(AppModel.self) private var model
     @Binding var shelf: Shelf?
+    var accent: Color?
 
     var body: some View {
         List(selection: $shelf) {
             Section("Library") {
-                Label("Liked Songs", systemImage: "heart").tag(Shelf.liked)
-                Label("Albums", systemImage: "square.stack").tag(Shelf.albums)
+                entry("Liked Songs", symbol: "heart").tag(Shelf.liked)
+                entry("Albums", symbol: "square.stack").tag(Shelf.albums)
                 if !model.query.isEmpty {
-                    Label("Search", systemImage: "magnifyingglass").tag(Shelf.search)
+                    entry("Search", symbol: "magnifyingglass").tag(Shelf.search)
                 }
             }
             Section("Playlists") {
@@ -109,6 +134,15 @@ struct Sidebar: View {
             if model.isLoadingLibrary {
                 ProgressView().controlSize(.small).padding(8)
             }
+        }
+    }
+
+    private func entry(_ title: LocalizedStringKey, symbol: String) -> some View {
+        Label {
+            Text(title)
+        } icon: {
+            Image(systemName: symbol)
+                .foregroundStyle(accent.map(AnyShapeStyle.init) ?? AnyShapeStyle(.tint))
         }
     }
 }

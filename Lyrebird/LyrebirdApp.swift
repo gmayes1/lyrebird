@@ -9,10 +9,10 @@ struct LyrebirdApp: App {
         Window("Lyrebird", id: "main") {
             RootView()
                 .environment(model)
-                .frame(minWidth: 760, minHeight: 480)
                 .task { await model.launch() }
         }
-        .defaultSize(width: 1040, height: 680)
+        .defaultSize(width: 1240, height: 780)
+        .windowResizability(.contentMinSize)
         .commands {
             CommandMenu("Playback") {
                 Button(model.player.isPlaying ? "Pause" : "Play") { model.player.toggle() }
