@@ -27,10 +27,12 @@ struct CollectionView: View {
                     }
                     ForEach(collection.entries) { entry in
                         TrackRow(number: entry.number, track: entry.track, showsAlbum: collection.uri?.contains(":album:") != true)
+                            .listRowSeparator(.hidden)
                     }
                 }
                 .listStyle(.inset)
                 .scrollContentBackground(.hidden)
+                .environment(\.defaultMinListRowHeight, 24)
                 .contextMenu(forSelectionType: TrackEntry.ID.self) { ids in
                     let chosen = Self.tracks(ids, in: collection)
                     if let first = chosen.first {
@@ -67,28 +69,33 @@ struct CollectionView: View {
     }
 
     private func header(_ collection: Collection) -> some View {
-        HStack(alignment: .bottom, spacing: 18) {
-            ArtworkView(url: collection.artwork, side: 132, symbol: source == .shelf(.liked) ? "heart.fill" : "music.note")
-            VStack(alignment: .leading, spacing: 6) {
+        HStack(alignment: .bottom, spacing: 14) {
+            ArtworkView(url: collection.artwork, side: 96, symbol: source == .shelf(.liked) ? "heart.fill" : "music.note")
+            VStack(alignment: .leading, spacing: 3) {
                 Text(collection.title)
-                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
-                    .lineLimit(2)
-                if !collection.subtitle.isEmpty {
-                    Text(collection.subtitle)
-                        .foregroundStyle(.secondary)
+                    .font(.system(.title, design: .serif, weight: .semibold))
+                    .lineLimit(1)
+                HStack(spacing: 6) {
+                    if !collection.subtitle.isEmpty {
+                        Text(collection.subtitle)
+                    }
+                    if collection.isListable {
+                        Text("\(collection.tracks.count) tracks · \(Self.length(of: collection.tracks))")
+                            .foregroundStyle(.tertiary)
+                    }
                 }
-                if collection.isListable {
-                    Text("\(collection.tracks.count) tracks · \(Self.length(of: collection.tracks))")
-                        .font(.callout)
-                        .foregroundStyle(.tertiary)
-                }
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
                 Button("Play", systemImage: "play.fill") { model.play(collection) }
                     .buttonStyle(.glassProminent)
-                    .padding(.top, 6)
+                    .controlSize(.small)
+                    .padding(.top, 4)
                     .disabled(collection.tracks.isEmpty && collection.uri == nil)
             }
         }
-        .padding(.vertical, 12)
+        .padding(.top, 4)
+        .padding(.bottom, 8)
     }
 
     static func tracks(_ ids: Set<TrackEntry.ID>, in collection: Collection) -> [Track] {
@@ -117,7 +124,7 @@ struct TrackRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Group {
                 if isCurrent {
                     Image(systemName: model.player.isPlaying ? "waveform" : "pause.fill")
@@ -128,31 +135,27 @@ struct TrackRow: View {
                         .foregroundStyle(.tertiary)
                 }
             }
-            .font(.callout.monospacedDigit())
-            .frame(width: 30, alignment: .trailing)
+            .font(.caption.monospacedDigit())
+            .frame(width: 28, alignment: .trailing)
 
-            VStack(alignment: .leading, spacing: 1) {
-                Text(track.name)
-                    .foregroundStyle(highlight)
-                    .lineLimit(1)
-                Text(track.artistLine)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 12)
-            if showsAlbum, let album = track.album?.name {
-                Text(album)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .frame(maxWidth: 220, alignment: .leading)
+            Text(track.name)
+                .foregroundStyle(highlight)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(track.artistLine)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: 240, alignment: .leading)
+            if showsAlbum {
+                Text(track.album?.name ?? "")
+                    .foregroundStyle(.tertiary)
+                    .frame(maxWidth: 240, alignment: .leading)
             }
             Text(Duration.milliseconds(track.durationMs), format: .time(pattern: .minuteSecond))
-                .font(.callout.monospacedDigit())
+                .monospacedDigit()
                 .foregroundStyle(.secondary)
+                .frame(width: 40, alignment: .trailing)
         }
-        .padding(.vertical, 2)
+        .font(.callout)
+        .lineLimit(1)
         .opacity(track.canPlay ? 1 : 0.4)
     }
 }
@@ -184,11 +187,11 @@ struct AlbumGrid: View {
 
     var body: some View {
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 200), spacing: 18)], spacing: 22) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 128, maximum: 160), spacing: 14)], spacing: 16) {
                 ForEach(albums) { album in
                     NavigationLink(value: album) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            ArtworkView(url: album.images?.best(for: 180), side: 150)
+                        VStack(alignment: .leading, spacing: 4) {
+                            ArtworkView(url: album.images?.best(for: 160), side: 128)
                             Text(album.name)
                                 .font(.callout.weight(.medium))
                                 .lineLimit(1)
@@ -197,12 +200,12 @@ struct AlbumGrid: View {
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                         }
-                        .frame(width: 150, alignment: .leading)
+                        .frame(width: 128, alignment: .leading)
                     }
                     .buttonStyle(.plain)
                 }
             }
-            .padding(20)
+            .padding(16)
         }
         .overlay {
             if albums.isEmpty {
@@ -224,6 +227,8 @@ struct SearchView: View {
                 Section("Songs") {
                     ForEach(tracks.enumerated(), id: \.element.id) { index, track in
                         TrackRow(number: index + 1, track: track)
+                            .listRowSeparator(.hidden)
+                            .listSectionSeparator(.hidden)
                     }
                 }
             }
@@ -231,15 +236,19 @@ struct SearchView: View {
                 Section("Albums") {
                     ForEach(albums) { album in
                         NavigationLink(value: album) {
-                            Label {
-                                VStack(alignment: .leading) {
-                                    Text(album.name).lineLimit(1)
-                                    Text(album.artistLine).font(.callout).foregroundStyle(.secondary).lineLimit(1)
-                                }
-                            } icon: {
-                                ArtworkView(url: album.images?.best(for: 36), side: 36)
+                            HStack(spacing: 10) {
+                                ArtworkView(url: album.images?.best(for: 64), side: 28)
+                                Text(album.name)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                Text(album.artistLine)
+                                    .foregroundStyle(.secondary)
+                                    .frame(maxWidth: 240, alignment: .leading)
                             }
+                            .font(.callout)
+                            .lineLimit(1)
                         }
+                        .listRowSeparator(.hidden)
+                        .listSectionSeparator(.hidden)
                     }
                 }
             }
@@ -247,18 +256,23 @@ struct SearchView: View {
                 Section("Playlists") {
                     ForEach(playlists) { playlist in
                         NavigationLink(value: playlist) {
-                            Label {
-                                Text(playlist.name).lineLimit(1)
-                            } icon: {
-                                ArtworkView(url: playlist.images?.best(for: 36), side: 36)
+                            HStack(spacing: 10) {
+                                ArtworkView(url: playlist.images?.best(for: 64), side: 28)
+                                Text(playlist.name)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                             }
+                            .font(.callout)
+                            .lineLimit(1)
                         }
+                        .listRowSeparator(.hidden)
+                        .listSectionSeparator(.hidden)
                     }
                 }
             }
         }
         .listStyle(.inset)
         .scrollContentBackground(.hidden)
+        .environment(\.defaultMinListRowHeight, 24)
         .contextMenu(forSelectionType: Track.ID.self) { ids in
             let chosen = tracks.filter { ids.contains($0.id) }
             if let first = chosen.first {

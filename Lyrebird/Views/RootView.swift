@@ -4,7 +4,16 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @State private var shelf: Shelf? = .liked
     @State private var showsSleeve = true
+    @State private var showsSidebar = true
     @State private var accent: Accent?
+
+    private static let sidebarWidth: CGFloat = 212
+    private static let sleeveWidth: CGFloat = 288
+    private static let mainMinWidth: CGFloat = 520
+
+    private var minimumWidth: CGFloat {
+        Self.mainMinWidth + (showsSidebar ? Self.sidebarWidth : 0) + (showsSleeve ? Self.sleeveWidth : 0)
+    }
     @AppStorage("movingSleeve") private var movingSleeve = true
 
     private var needsSetup: Bool {
@@ -48,11 +57,12 @@ struct RootView: View {
     private var browser: some View {
         @Bindable var model = model
         let cover = model.player.item?.cover(preferring: ["default", "large", "small"])
-        return NavigationSplitView {
-            Sidebar(shelf: $shelf, accent: accent?.color)
-                .scrollContentBackground(.hidden)
-                .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 300)
-        } detail: {
+        return HStack(spacing: 0) {
+            if showsSidebar {
+                Sidebar(shelf: $shelf, accent: accent?.color)
+                    .frame(width: Self.sidebarWidth)
+                    .transition(.move(edge: .leading).combined(with: .opacity))
+            }
             NavigationStack {
                 ShelfView(shelf: shelf ?? .liked)
                     .navigationDestination(for: Album.self) { album in
@@ -65,31 +75,39 @@ struct RootView: View {
             .safeAreaBar(edge: .bottom, spacing: 0) {
                 TransportBar()
             }
-            .scrollEdgeEffectStyle(.hard, for: .bottom)
-            .navigationSplitViewColumnWidth(min: 500, ideal: 720)
+            .scrollEdgeEffectStyle(.soft, for: .all)
+            .frame(minWidth: Self.mainMinWidth, maxWidth: .infinity)
+            if showsSleeve {
+                SleeveView()
+                    .frame(width: Self.sleeveWidth)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
         }
+        .animation(.smooth(duration: 0.3), value: showsSidebar)
+        .animation(.smooth(duration: 0.3), value: showsSleeve)
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                Toggle("Sidebar", systemImage: "sidebar.leading", isOn: $showsSidebar)
+                    .help("Show or hide the sidebar")
+            }
+            ToolbarSpacer(.flexible)
+            ToolbarItem {
+                Toggle("Now Playing", systemImage: "sidebar.trailing", isOn: $showsSleeve)
+                    .help("Show or hide the now-playing sleeve")
+            }
+            .visibilityPriority(.high)
+        }
+        .toolbar(removing: .title)
         .onKeyPress(.space) {
             model.player.toggle()
             return .handled
         }
-        .searchable(text: $model.query, placement: .sidebar, prompt: "Search Spotify")
         .onChange(of: model.query) { _, text in
             if !text.isEmpty { shelf = .search }
         }
         .task(id: model.query) { await model.search() }
-        .inspector(isPresented: $showsSleeve) {
-            SleeveView()
-                .inspectorColumnWidth(min: 260, ideal: 320, max: 420)
-                .toolbar {
-                    ToolbarItem(placement: .primaryAction) {
-                        Toggle("Now Playing", systemImage: "sidebar.trailing", isOn: $showsSleeve)
-                            .help("Show or hide the now-playing sleeve")
-                    }
-                    .visibilityPriority(.high)
-                }
-        }
         .asyncImageURLSession(ArtworkCache.session)
-        .frame(minWidth: showsSleeve ? 1060 : 760, minHeight: 560)
+        .frame(minWidth: minimumWidth, minHeight: 560)
         .background {
             LacquerView(artwork: cover, isPlaying: model.player.isPlaying && movingSleeve)
                 .ignoresSafeArea()
@@ -112,27 +130,64 @@ struct Sidebar: View {
     @Environment(AppModel.self) private var model
     @Binding var shelf: Shelf?
     var accent: Color?
+    @FocusState private var searching: Bool
 
     var body: some View {
-        List(selection: $shelf) {
-            Section("Library") {
-                entry("Liked Songs", symbol: "heart").tag(Shelf.liked)
-                entry("Albums", symbol: "square.stack").tag(Shelf.albums)
+        @Bindable var model = model
+        VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(.secondary)
+                TextField("Search Spotify", text: $model.query)
+                    .textFieldStyle(.plain)
+                    .focused($searching)
+                    .onSubmit { shelf = .search }
                 if !model.query.isEmpty {
-                    entry("Search", symbol: "magnifyingglass").tag(Shelf.search)
+                    Button("Clear", systemImage: "xmark.circle.fill") { model.query = "" }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.secondary)
                 }
             }
-            Section("Playlists") {
-                ForEach(model.playlists) { playlist in
-                    Text(playlist.name.isEmpty ? "Untitled" : playlist.name)
-                        .lineLimit(1)
+            .font(.callout)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .background(.white.opacity(searching ? 0.14 : 0.08), in: .capsule)
+            .padding(.horizontal, 10)
+            .background {
+                Button("Find") { searching = true }
+                    .keyboardShortcut("f")
+                    .hidden()
+            }
+
+            List(selection: $shelf) {
+                Section("Library") {
+                    entry("Liked Songs", symbol: "heart.fill").tag(Shelf.liked)
+                    entry("Albums", symbol: "square.stack.fill").tag(Shelf.albums)
+                    if !model.query.isEmpty {
+                        entry("Search", symbol: "magnifyingglass").tag(Shelf.search)
+                    }
+                }
+                Section("Playlists") {
+                    ForEach(model.playlists) { playlist in
+                        Label {
+                            Text(playlist.name.isEmpty ? "Untitled" : playlist.name)
+                                .lineLimit(1)
+                        } icon: {
+                            ArtworkView(url: playlist.images?.best(for: 40), side: 18)
+                        }
                         .tag(Shelf.playlist(playlist))
+                    }
                 }
             }
-        }
-        .overlay(alignment: .bottom) {
-            if model.isLoadingLibrary {
-                ProgressView().controlSize(.small).padding(8)
+            .listStyle(.sidebar)
+            .scrollContentBackground(.hidden)
+            .scrollIndicators(.never)
+            .environment(\.sidebarRowSize, .small)
+            .overlay(alignment: .bottom) {
+                if model.isLoadingLibrary {
+                    ProgressView().controlSize(.small).padding(8)
+                }
             }
         }
     }

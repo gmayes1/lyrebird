@@ -61,8 +61,8 @@ struct TransportBar: View {
             }
             .frame(minWidth: 90, maxWidth: .infinity, alignment: .trailing)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 6)
         .frame(maxWidth: .infinity)
     }
 
@@ -120,45 +120,47 @@ struct SleeveView: View {
     var body: some View {
         let player = model.player
         ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    ArtworkView(url: player.item?.cover(), side: 232)
-                        .shadow(color: .black.opacity(0.45), radius: 22, y: 12)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 22)
-                    if model.engine.phase == .pairing {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("Pair the player")
-                                .font(.system(.title3, design: .serif, weight: .semibold))
-                            Text("Open Spotify on your phone or on this Mac, open its devices list and choose Lyrebird. You only do this once.")
-                                .font(.callout)
-                                .foregroundStyle(.white.opacity(0.75))
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .padding(14)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(.white.opacity(0.08), in: .rect(cornerRadius: 10))
-                    }
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(player.item?.name ?? "Nothing playing")
-                            .font(.system(.title2, design: .serif, weight: .semibold))
-                        Text(player.item?.artistLine ?? "")
+            VStack(alignment: .leading, spacing: 10) {
+                ArtworkView(url: player.item?.cover(), side: 244)
+                    .shadow(color: .black.opacity(0.45), radius: 22, y: 12)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 8)
+                if model.engine.phase == .pairing {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Pair the player")
+                            .font(.system(.title3, design: .serif, weight: .semibold))
+                        Text("Open Spotify on your phone or on this Mac, open its devices list and choose Lyrebird. You only do this once.")
+                            .font(.callout)
                             .foregroundStyle(.white.opacity(0.75))
-                        if let album = player.item?.parent?.name {
-                            Text(album)
-                                .font(.callout)
-                                .foregroundStyle(.white.opacity(0.55))
-                        }
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    let upcoming = player.upcoming.filter { !$0.item.name.isEmpty }
-                    if !upcoming.isEmpty {
-                        Text("Up Next")
-                            .font(.caption.weight(.semibold))
-                            .textCase(.uppercase)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.white.opacity(0.08), in: .rect(cornerRadius: 10))
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(player.item?.name ?? "Nothing playing")
+                        .font(.system(.title3, design: .serif, weight: .semibold))
+                    Text(player.item?.artistLine ?? "")
+                        .font(.callout)
+                        .foregroundStyle(.white.opacity(0.75))
+                    if let album = player.item?.parent?.name {
+                        Text(album)
+                            .font(.caption)
                             .foregroundStyle(.white.opacity(0.55))
-                            .padding(.top, 10)
-                        ForEach(upcoming.prefix(12)) { entry in
-                            HStack(spacing: 10) {
-                                ArtworkView(url: entry.item.cover(preferring: ["small", "default"]), side: 30)
+                    }
+                }
+                let upcoming = player.upcoming.filter { !$0.item.name.isEmpty }
+                if !upcoming.isEmpty {
+                    Text("Up Next")
+                        .font(.caption2.weight(.semibold))
+                        .textCase(.uppercase)
+                        .foregroundStyle(.white.opacity(0.55))
+                        .padding(.top, 6)
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(upcoming.prefix(30)) { entry in
+                            HStack(spacing: 8) {
+                                ArtworkView(url: entry.item.cover(preferring: ["small", "default"]), side: 26)
                                 VStack(alignment: .leading, spacing: 0) {
                                     Text(entry.item.name).font(.callout).lineLimit(1)
                                     Text(entry.item.artistLine)
@@ -170,11 +172,13 @@ struct SleeveView: View {
                         }
                     }
                 }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 22)
-                .padding(.bottom, 22)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 18)
+            .padding(.bottom, 18)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollContentBackground(.hidden)
+        .scrollIndicators(.never)
     }
 }
