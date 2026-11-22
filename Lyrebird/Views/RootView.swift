@@ -25,6 +25,15 @@ struct RootView: View {
         Self.mainMinWidth + (showsSidebar ? Self.sidebarWidth : 0) + (showsSleeve ? Self.sleeveWidth : 0)
     }
     @AppStorage("movingSleeve") private var movingSleeve = true
+    @AppStorage("beatSync") private var beatSync = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #if DEBUG
+    @State private var filePulse: FilePulse?
+    #endif
+
+    private var wantsPulse: Bool {
+        beatSync && movingSleeve && !reduceMotion && model.player.isPlaying && model.engine.phase == .ready
+    }
 
     private var needsSetup: Bool {
         switch model.engine.phase {
@@ -37,8 +46,13 @@ struct RootView: View {
     var body: some View {
         #if DEBUG
         if let path = ProcessInfo.processInfo.environment["LYREBIRD_SLEEVE_PREVIEW"] {
-            LacquerView(artwork: URL(filePath: path), isPlaying: ProcessInfo.processInfo.environment["LYREBIRD_SLEEVE_PAUSED"] == nil)
+            LacquerView(artwork: URL(filePath: path), isPlaying: ProcessInfo.processInfo.environment["LYREBIRD_SLEEVE_PAUSED"] == nil, pulse: model.pulse)
                 .ignoresSafeArea()
+                .task {
+                    guard let file = ProcessInfo.processInfo.environment["LYREBIRD_PULSE_FILE"] else { return }
+                    filePulse = try? FilePulse(url: URL(filePath: file), feed: model.pulse)
+                    try? filePulse?.start()
+                }
         } else {
             content
         }
@@ -126,7 +140,7 @@ struct RootView: View {
         .asyncImageURLSession(ArtworkCache.session)
         .frame(minWidth: minimumWidth, minHeight: 560)
         .background {
-            LacquerView(artwork: cover, isPlaying: model.player.isPlaying && movingSleeve)
+            LacquerView(artwork: cover, isPlaying: model.player.isPlaying && movingSleeve, pulse: beatSync ? model.pulse : nil)
                 .ignoresSafeArea()
         }
         .containerBackground(.clear, for: .window)
@@ -134,6 +148,9 @@ struct RootView: View {
         .preferredColorScheme(.dark)
         .tint(accent?.color)
         .animation(.easeInOut(duration: 1.2), value: accent)
+        .onChange(of: wantsPulse, initial: true) { _, wanted in model.listen(wanted) }
+        .onChange(of: model.player.item?.uri) { model.restartPulse() }
+        .onChange(of: model.player.seeks) { model.restartPulse() }
         .task(id: cover) {
             guard let cover else { return }
             let swatch = await Swatch.load(cover)

@@ -22,6 +22,8 @@
 	<string>1</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.music</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Lyrebird listens to its own player so the sleeve can move with the beat. Nothing is recorded or saved.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string></string>
 	<key>NSLocalNetworkUsageDescription</key>

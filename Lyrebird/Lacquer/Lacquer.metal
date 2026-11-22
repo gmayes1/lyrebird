@@ -10,8 +10,10 @@ struct LacquerUniforms {
     float blend;
     float dim;
     float headroom;
+    float pulse;
+    float bass;
+    float treble;
     float pad0;
-    float pad1;
 };
 
 struct LacquerVertex {
@@ -27,11 +29,11 @@ vertex LacquerVertex lacquerVertex(uint vertexID [[vertex_id]]) {
     return out;
 }
 
-static float2 drift(float2 p, float t) {
+static float2 drift(float2 p, float t, float depth) {
     for (int i = 0; i < lacquerOctaves; i++) {
         float f = float(i);
         float2 swirl = sin(p.yx * (1.35 + 0.55 * f) + t * (0.13 + 0.05 * f) + float2(1.7 * f, 2.9 * f + 0.6));
-        p += swirl * (0.42 / (1.0 + f));
+        p += swirl * (0.42 * depth / (1.0 + f));
     }
     return p;
 }
@@ -62,8 +64,11 @@ fragment float4 lacquerFragment(LacquerVertex in [[stage_in]],
                                 sampler artSampler [[sampler(0)]]) {
     float aspect = uniforms.resolution.x / max(uniforms.resolution.y, 1.0);
     float2 centered = (in.uv - 0.5) * float2(aspect, 1.0);
+    float radius = length(centered);
+    float2 pushed = centered * (1.0 - 0.07 * uniforms.pulse * smoothstep(1.2, 0.0, radius));
+    float depth = 1.0 + 0.45 * uniforms.bass;
 
-    float2 flowed = drift(centered * 1.15, uniforms.time);
+    float2 flowed = drift(pushed * 1.15, uniforms.time, depth);
     float2 lookup = 0.5 + flowed * 0.33;
 
     float3 now = pool(current, artSampler, lookup);
@@ -74,13 +79,14 @@ fragment float4 lacquerFragment(LacquerVertex in [[stage_in]],
     color = max(mix(float3(luminance), color, 1.18), 0.0);
 
     if (lacquerSheen) {
-        float2 ridge = drift(centered * 2.3 + 4.0, uniforms.time * 1.4);
-        float sheen = pow(saturate(0.5 + 0.5 * sin(ridge.x * 2.2 + ridge.y * 1.4)), 9.0);
-        color += sheen * (0.4 + luminance) * mix(0.05, 0.35, saturate(uniforms.headroom - 1.0));
+        float2 ridge = drift(pushed * 2.3 + 4.0, uniforms.time * 1.4, depth);
+        float sheen = pow(saturate(0.5 + 0.5 * sin(ridge.x * 2.2 + ridge.y * 1.4)), 9.0 - 3.0 * uniforms.treble);
+        float glint = 1.0 + 1.4 * uniforms.treble + 0.8 * uniforms.pulse;
+        color += sheen * glint * (0.4 + luminance) * mix(0.05, 0.35, saturate(uniforms.headroom - 1.0));
     }
 
-    float vignette = smoothstep(1.05, 0.25, length(centered));
-    color *= mix(0.55, 1.0, vignette) * uniforms.dim;
+    float vignette = smoothstep(1.05 + 0.12 * uniforms.pulse, 0.25, radius);
+    color *= mix(0.55, 1.0, vignette) * uniforms.dim * (1.0 + 0.28 * uniforms.pulse);
 
     color += (grain(in.position.xy) - 0.5) * (1.5 / 255.0);
     return float4(clamp(color, 0.0, uniforms.headroom), 1.0);

@@ -4,6 +4,7 @@ import SwiftUI
 struct LyrebirdApp: App {
     @State private var model = AppModel()
     @AppStorage("movingSleeve") private var movingSleeve = true
+    @AppStorage("beatSync") private var beatSync = true
 
     var body: some Scene {
         Window("Lyrebird", id: "main") {
@@ -27,6 +28,8 @@ struct LyrebirdApp: App {
                     .keyboardShortcut("r", modifiers: [.command, .shift])
                 Divider()
                 Toggle("Moving Sleeve", isOn: $movingSleeve)
+                Toggle("Move to the Beat", isOn: $beatSync)
+                    .disabled(!movingSleeve)
             }
         }
 

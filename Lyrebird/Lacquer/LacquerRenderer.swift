@@ -12,8 +12,10 @@ nonisolated struct LacquerUniforms {
     var blend: Float = 1
     var dim: Float = 0.8
     var headroom: Float = 1
+    var pulse: Float = 0
+    var bass: Float = 0
+    var treble: Float = 0
     var pad0: Float = 0
-    var pad1: Float = 0
 }
 
 nonisolated struct Swatch: Sendable {
@@ -82,6 +84,7 @@ final class LacquerRenderer {
     private(set) var blend: Float = 1
     var dim: Float = 0.8
     var quality = LacquerQuality.full
+    var levels = PulseLevels.rest
 
     var isTransitioning: Bool { blend < 1 }
 
@@ -173,7 +176,7 @@ final class LacquerRenderer {
     }
 
     func advance(by seconds: Double, flowing: Bool) {
-        if flowing { flowTime += seconds }
+        if flowing { flowTime += seconds * Double(levels.flow) }
         if blend < 1 { blend = min(1, blend + Float(seconds / 1.4)) }
     }
 
@@ -231,7 +234,10 @@ final class LacquerRenderer {
             time: Float(flowTime),
             blend: blend,
             dim: dim,
-            headroom: output == .extended ? max(1, headroom) : 1
+            headroom: output == .extended ? max(1, headroom) : 1,
+            pulse: levels.pulse,
+            bass: levels.bass,
+            treble: levels.treble
         )
         uniforms.contents().advanced(by: slot * stride).copyMemory(from: &values, byteCount: stride)
 

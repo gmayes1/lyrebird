@@ -5,6 +5,7 @@ import SwiftUI
 struct LacquerView: NSViewRepresentable {
     var artwork: URL?
     var isPlaying: Bool
+    var pulse: PulseFeed?
 
     func makeNSView(context: Context) -> LacquerSurface {
         LacquerSurface()
@@ -12,6 +13,7 @@ struct LacquerView: NSViewRepresentable {
 
     func updateNSView(_ surface: LacquerSurface, context: Context) {
         surface.isPlaying = isPlaying
+        surface.pulse = pulse
         surface.artwork = artwork
     }
 
@@ -38,6 +40,16 @@ final class LacquerSurface: NSView, @MainActor CAMetalDisplayLinkDelegate {
 
     var artwork: URL? {
         didSet { if artwork != oldValue { loadArtwork() } }
+    }
+
+    var pulse: PulseFeed?
+    private var pulsing = false {
+        didSet {
+            guard pulsing != oldValue else { return }
+            link?.preferredFrameRateRange = pulsing
+                ? CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+                : CAFrameRateRange(minimum: 20, maximum: 30, preferred: 30)
+        }
     }
 
     override init(frame: NSRect) {
@@ -233,6 +245,9 @@ final class LacquerSurface: NSView, @MainActor CAMetalDisplayLinkDelegate {
         let now = update.targetPresentationTimestamp
         let elapsed = lastTimestamp.map { min(0.1, max(0, now - $0)) } ?? 0
         lastTimestamp = now
+        let levels = isFlowing ? pulse?.levels(heardAt: now) ?? .rest : .rest
+        renderer.levels = levels
+        pulsing = levels != .rest
         renderer.advance(by: elapsed, flowing: isFlowing)
         let headroom = Float(window?.screen?.maximumExtendedDynamicRangeColorComponentValue ?? 1)
         renderer.draw(to: update.drawable, layer: metalLayer, headroom: headroom)

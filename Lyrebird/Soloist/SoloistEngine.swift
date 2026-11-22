@@ -26,6 +26,11 @@ final class SoloistEngine {
     let player = PlayerModel()
 
     @ObservationIgnored private var process: Process?
+
+    var playerPID: pid_t? {
+        guard phase == .ready, let process, process.isRunning else { return nil }
+        return process.processIdentifier
+    }
     @ObservationIgnored private var socket: SoloistSocket?
     @ObservationIgnored private var session: Task<Void, Never>?
     @ObservationIgnored private var complaints: Pipe?

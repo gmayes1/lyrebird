@@ -15,6 +15,7 @@ final class PlayerModel {
     private(set) var previous: [QueueEntry] = []
     private(set) var upcoming: [QueueEntry] = []
     private(set) var lastFailure: String?
+    private(set) var seeks = 0
 
     @ObservationIgnored var transport: ((SoloistCommand) -> Void)?
 
@@ -114,6 +115,7 @@ final class PlayerModel {
             timestampMs: Date.now.timeIntervalSince1970 * 1000,
             speed: isPlaying ? 1 : 0
         )
+        seeks += 1
         transport?(.seek(to: target))
     }
 

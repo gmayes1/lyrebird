@@ -1,3 +1,6 @@
+import AVFAudio
+import AVFoundation
+import Accelerate
 import Foundation
 import Metal
 import Testing
@@ -360,6 +363,23 @@ import Testing
         #expect(mean.z > mean.x * 2, "mean \(mean)")
     }
 
+    @Test func `a beat brightens the lacquer and silence leaves it as before`() throws {
+        let renderer = try #require(LacquerRenderer(archiveDirectory: nil))
+        renderer.show(Self.swatch { x, y in (UInt8(80 + x), UInt8(40 + y), 120) })
+        renderer.advance(by: 2, flowing: false)
+        let texture = try Self.target(renderer, .standard)
+        #expect(renderer.render(into: texture))
+        let rest = Self.meanRGB(texture, .standard)
+        renderer.levels = PulseLevels(pulse: 1, bass: 1, treble: 1, flow: 1)
+        #expect(renderer.render(into: texture))
+        let beat = Self.meanRGB(texture, .standard)
+        renderer.levels = .rest
+        #expect(renderer.render(into: texture))
+        let after = Self.meanRGB(texture, .standard)
+        #expect(beat.x + beat.y + beat.z > (rest.x + rest.y + rest.z) * 1.08, "rest \(rest) beat \(beat)")
+        #expect(abs((after - rest).sum()) < 0.02, "rest \(rest) after \(after)")
+    }
+
     @Test func `pipelines are written to an archive once and read back from it next time`() throws {
         let directory = Self.temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -397,5 +417,232 @@ import Testing
         }
         let accent = try #require(Accent(Swatch(pixels: pixels)))
         #expect(accent.blue > accent.red && accent.blue > accent.green)
+    }
+}
+
+
+@Suite struct PulseTests {
+    static let rate = 48000.0
+
+    static func clicks(bpm: Double, seconds: Double, offset: Double = 0.25, noise: Float = 0.002) -> [Float] {
+        let count = Int(seconds * rate)
+        var generator = SystemRandomNumberGenerator()
+        var samples = (0 ..< count).map { _ in Float.random(in: -noise ... noise, using: &generator) }
+        let period = 60 / bpm
+        var beat = offset
+        while beat < seconds {
+            let start = Int(beat * rate)
+            for n in 0 ..< Int(0.09 * rate) where start + n < count {
+                let t = Double(n) / rate
+                let body = sin(2 * .pi * 70 * t) * exp(-t / 0.035)
+                let click = Double.random(in: -1 ... 1, using: &generator) * exp(-t / 0.004)
+                samples[start + n] += Float(0.8 * body + 0.4 * click)
+            }
+            beat += period
+        }
+        return samples
+    }
+
+    static func analyze(_ samples: [Float], sampleRate: Double = rate, start: Double = 1000) -> PulseAnalyzer {
+        let analyzer = PulseAnalyzer(sampleRate: sampleRate)
+        samples.withUnsafeBufferPointer { all in
+            var index = 0
+            while index < all.count {
+                let length = min(480, all.count - index)
+                analyzer.consume(UnsafeBufferPointer(rebasing: all[index ..< index + length]), hostTime: start + Double(index) / sampleRate)
+                index += length
+            }
+        }
+        return analyzer
+    }
+
+    static func phaseError(_ reading: PulseReading, period: Double, offset: Double, start: Double = 1000) -> Double? {
+        guard let beat = reading.beat(atOrBefore: reading.time) else { return nil }
+        let local = (beat - start - offset).truncatingRemainder(dividingBy: period)
+        let wrapped = local < 0 ? local + period : local
+        return min(wrapped, period - wrapped)
+    }
+
+    static func monoSamples(of url: URL, from start: Double, seconds: Double) throws -> (samples: [Float], rate: Double) {
+        let file = try AVAudioFile(forReading: url)
+        file.framePosition = AVAudioFramePosition(start * file.processingFormat.sampleRate)
+        let frames = AVAudioFrameCount(min(Double(file.length - file.framePosition), seconds * file.processingFormat.sampleRate))
+        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: frames))
+        try file.read(into: buffer, frameCount: frames)
+        let channels = try #require(buffer.floatChannelData)
+        var mono = [Float](repeating: 0, count: Int(buffer.frameLength))
+        for channel in 0 ..< Int(file.processingFormat.channelCount) {
+            vDSP.add(mono, UnsafeBufferPointer(start: channels[channel], count: mono.count), result: &mono)
+        }
+        vDSP.multiply(1 / Float(file.processingFormat.channelCount), mono, result: &mono)
+        return (mono, file.processingFormat.sampleRate)
+    }
+
+    @Test(arguments: [92.0, 120.0, 140.0])
+    func `a click track gives its tempo and lands on its beats`(bpm: Double) throws {
+        let analyzer = Self.analyze(Self.clicks(bpm: bpm, seconds: 16))
+        let reading = analyzer.reading
+        let found = try #require(reading.bpm)
+        #expect(abs(found - bpm) < 2, "found \(found) BPM")
+        #expect(reading.confidence >= PulseAnalyzer.trustedConfidence, "confidence \(reading.confidence)")
+        let error = try #require(Self.phaseError(reading, period: 60 / bpm, offset: 0.25))
+        #expect(error < 0.05, "phase off by \(Int(error * 1000)) ms")
+    }
+
+    @Test func `the pulse peaks just after a beat and fades before the next`() throws {
+        let analyzer = Self.analyze(Self.clicks(bpm: 120, seconds: 12))
+        let reading = analyzer.reading
+        let beat = try #require(reading.beat(atOrBefore: reading.time))
+        let peak = reading.levels(at: beat + 0.03).pulse
+        let later = reading.levels(at: beat + 0.4).pulse
+        #expect(peak > 0.6, "peak \(peak)")
+        #expect(later < peak * 0.25, "later \(later)")
+    }
+
+    @Test func `silence means no signal and the lacquer rests`() {
+        let analyzer = Self.analyze([Float](repeating: 0, count: Int(Self.rate * 8)))
+        #expect(!analyzer.reading.hasSignal)
+        #expect(analyzer.reading.levels(at: analyzer.reading.time) == .rest)
+    }
+
+    @Test func `steady noise has no confident beat`() {
+        var generator = SystemRandomNumberGenerator()
+        let noise = (0 ..< Int(Self.rate * 12)).map { _ in Float.random(in: -0.3 ... 0.3, using: &generator) }
+        let reading = Self.analyze(noise).reading
+        #expect(reading.hasSignal)
+        #expect(reading.confidence < PulseAnalyzer.trustedConfidence, "confidence \(reading.confidence) at \(reading.bpm ?? 0) BPM")
+    }
+
+    @Test func `a grid from MusicUnderstanding is only adopted when it agrees`() {
+        let analyzer = Self.analyze(Self.clicks(bpm: 120, seconds: 10))
+        analyzer.adopt(PulseGrid(period: 60 / 97, phase: 1000))
+        #expect(!analyzer.reading.locked)
+        analyzer.adopt(PulseGrid(period: 0.25, phase: 1000.25))
+        #expect(analyzer.reading.locked)
+        #expect(analyzer.reading.period == 0.25)
+    }
+
+    static let cascadeBeat = 60.0 / 94
+    static let cascadeAccent = 3 * 60.0 / 94 / 4
+
+    static func cascadeGrid(for bpm: Double) -> Double? {
+        [cascadeBeat, cascadeAccent, cascadeBeat * 2].first { abs(60 / $0 - bpm) / bpm < 0.025 }
+    }
+
+    @Test(.enabled(if: FileManager.default.fileExists(atPath: "syrinx/out/cascade.clock.wav")))
+    func `the cascade clock locks to its beat or its dotted-eighth accent`() throws {
+        let (samples, rate) = try Self.monoSamples(of: URL(filePath: "syrinx/out/cascade.clock.wav"), from: 120, seconds: 60)
+        let reading = Self.analyze(samples, sampleRate: rate, start: 1120).reading
+        let found = try #require(reading.bpm)
+        let period = try #require(Self.cascadeGrid(for: found), "found \(found) BPM")
+        let error = try #require(Self.phaseError(reading, period: period, offset: 0, start: 1000))
+        #expect(error < 0.06, "\(found) BPM, phase off by \(Int(error * 1000)) ms")
+    }
+
+    @Test(.enabled(if: FileManager.default.fileExists(atPath: "syrinx/out/cascade.wav")))
+    func `the full cascade mix locks to its beat or its dotted-eighth accent`() throws {
+        let (samples, rate) = try Self.monoSamples(of: URL(filePath: "syrinx/out/cascade.wav"), from: 120, seconds: 60)
+        let reading = Self.analyze(samples, sampleRate: rate, start: 1120).reading
+        let found = try #require(reading.bpm)
+        let period = try #require(Self.cascadeGrid(for: found), "found \(found) BPM")
+        let error = try #require(Self.phaseError(reading, period: period, offset: 0, start: 1000))
+        #expect(error < 0.06, "\(found) BPM, phase off by \(Int(error * 1000)) ms")
+    }
+
+    @Test func `MusicUnderstanding finds the tempo of a click track`() async throws {
+        let samples = Self.clicks(bpm: 120, seconds: 20)
+        let grid = try #require(await TempoCheck.grid(for: samples, sampleRate: Self.rate, startTime: 1000))
+        let bpm = 60 / grid.period
+        #expect([60.0, 120, 240].contains { abs(bpm - $0) / $0 < 0.03 }, "MusicUnderstanding said \(bpm) BPM")
+    }
+}
+
+@Suite(.serialized) @MainActor struct PulseDemo {
+    nonisolated static let output = ProcessInfo.processInfo.environment["LYREBIRD_PULSE_DEMO"]
+
+    @Test(.enabled(if: output != nil))
+    func `render the lacquer moving to the cascade mix`() throws {
+        let source = URL(filePath: "syrinx/out/cascade.wav")
+        let cover = URL(filePath: ProcessInfo.processInfo.environment["LYREBIRD_PULSE_COVER"] ?? "")
+        let from = 140.0, seconds = 20.0, fps = 60.0
+        let (samples, rate) = try PulseTests.monoSamples(of: source, from: from, seconds: seconds)
+        let renderer = try #require(LacquerRenderer(archiveDirectory: nil))
+        renderer.show(try #require(Swatch.decode(try Data(contentsOf: cover))))
+        renderer.advance(by: 2, flowing: false)
+
+        let width = 1280, height = 800
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm_srgb, width: width, height: height, mipmapped: false)
+        descriptor.usage = .renderTarget
+        descriptor.storageMode = .shared
+        let texture = try #require(renderer.device.makeTexture(descriptor: descriptor))
+
+        let url = URL(filePath: try #require(Self.output))
+        try? FileManager.default.removeItem(at: url)
+        let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
+            AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height,
+        ])
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA, kCVPixelBufferWidthKey as String: width, kCVPixelBufferHeightKey as String: height,
+        ])
+        writer.add(input)
+        #expect(writer.startWriting())
+        writer.startSession(atSourceTime: .zero)
+
+        let analyzer = PulseAnalyzer(sampleRate: rate)
+        var fed = 0
+        var pulses: [(time: Double, pulse: Float, period: Double?)] = []
+        var phaseErrors: [Double] = []
+        for index in 0 ..< Int(seconds * fps) {
+            let time = Double(index) / fps
+            let target = min(samples.count, Int(time * rate))
+            samples.withUnsafeBufferPointer { all in
+                while fed < target {
+                    let length = min(480, target - fed)
+                    analyzer.consume(UnsafeBufferPointer(rebasing: all[fed ..< fed + length]), hostTime: 1000 + from + Double(fed) / rate)
+                    fed += length
+                }
+            }
+            let levels = analyzer.reading.levels(at: 1000 + from + time)
+            pulses.append((from + time, levels.pulse, analyzer.reading.period.flatMap { PulseTests.cascadeGrid(for: 60 / $0) }))
+            if time > 6, let beat = analyzer.reading.beat(atOrBefore: 1000 + from + time) {
+                let period = PulseTests.cascadeGrid(for: 60 / (analyzer.reading.period ?? 1)) ?? PulseTests.cascadeAccent
+                var local = (beat - 1000).truncatingRemainder(dividingBy: period)
+                if local > period / 2 { local -= period }
+                phaseErrors.append(local)
+            }
+            renderer.levels = levels
+            renderer.advance(by: 1 / fps, flowing: true)
+            #expect(renderer.render(into: texture))
+
+            while !input.isReadyForMoreMediaData { Thread.sleep(forTimeInterval: 0.002) }
+            var pixels: CVPixelBuffer?
+            CVPixelBufferPoolCreatePixelBuffer(nil, try #require(adaptor.pixelBufferPool), &pixels)
+            let buffer = try #require(pixels)
+            CVPixelBufferLockBaseAddress(buffer, [])
+            texture.getBytes(CVPixelBufferGetBaseAddress(buffer)!, bytesPerRow: CVPixelBufferGetBytesPerRow(buffer), from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+            CVPixelBufferUnlockBaseAddress(buffer, [])
+            adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(index), timescale: CMTimeScale(fps)))
+        }
+        input.markAsFinished()
+        let done = DispatchSemaphore(value: 0)
+        nonisolated(unsafe) let finishing = writer
+        finishing.finishWriting { done.signal() }
+        done.wait()
+        #expect(writer.status == .completed)
+
+        var onBeat: [Float] = [], between: [Float] = []
+        for (time, pulse, grid) in pulses where time > from + 6 {
+            let period = try #require(grid)
+            let phase = time.truncatingRemainder(dividingBy: period)
+            if phase > 0.02, phase < 0.07 { onBeat.append(pulse) }
+            if phase > period * 0.55, phase < period * 0.85 { between.append(pulse) }
+        }
+        let onMean = onBeat.reduce(0, +) / Float(max(1, onBeat.count))
+        let offMean = between.reduce(0, +) / Float(max(1, between.count))
+        print("pulse demo: \(analyzer.reading.bpm ?? 0) BPM, locked \(analyzer.reading.locked), grid error signed mean \(Int(phaseErrors.reduce(0, +) / Double(max(1, phaseErrors.count)) * 1000)) ms, abs mean \(Int(phaseErrors.map(abs).reduce(0, +) / Double(max(1, phaseErrors.count)) * 1000)) ms, max \(Int((phaseErrors.map(abs).max() ?? 0) * 1000)) ms, pulse on beat \(onMean), between beats \(offMean)")
+        let maxError = phaseErrors.map(abs).max() ?? 1
+        #expect(maxError < 0.06, "worst grid error \(Int(maxError * 1000)) ms")
+        #expect(onMean > 0.5 && offMean < onMean * 0.35)
     }
 }

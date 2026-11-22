@@ -24,6 +24,7 @@ targets:
         LSApplicationCategoryType: public.app-category.music
         NSHumanReadableCopyright: ""
         NSLocalNetworkUsageDescription: Lyrebird's player appears as a Spotify Connect device on your network so you can pair it from your phone.
+        NSAudioCaptureUsageDescription: Lyrebird listens to its own player so the sleeve can move with the beat. Nothing is recorded or saved.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.maderastudios.lyrebird

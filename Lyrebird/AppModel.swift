@@ -46,8 +46,28 @@ final class AppModel {
     @ObservationIgnored private var deviceID: String?
     @ObservationIgnored private lazy var bridge = NowPlayingBridge(player: engine.player)
     @ObservationIgnored private let log = Logger(subsystem: "com.maderastudios.lyrebird", category: "app")
+    @ObservationIgnored let pulse = PulseFeed()
+    @ObservationIgnored private lazy var tap = SoloistTap(feed: pulse)
+    @ObservationIgnored private var tappedPID: pid_t?
 
     var player: PlayerModel { engine.player }
+
+    func listen(_ wanted: Bool) {
+        guard wanted, let pid = engine.playerPID else {
+            if tappedPID != nil { tap.stop() }
+            tappedPID = nil
+            pulse.clear()
+            return
+        }
+        guard tappedPID != pid else { return }
+        tappedPID = pid
+        tap.start(pid: pid)
+    }
+
+    func restartPulse() {
+        guard tappedPID != nil else { return }
+        tap.listener.reset()
+    }
 
     var api: WebAPI {
         WebAPI { [account] in try await account.token() }
