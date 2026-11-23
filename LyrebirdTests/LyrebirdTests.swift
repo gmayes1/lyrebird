@@ -769,3 +769,13 @@ import Testing
         #expect(page.items.map(\.albumType) == ["album", "single"])
     }
 }
+
+@Suite struct DeviceTests {
+    @Test func `devices decode their type and get a matching symbol`() throws {
+        let json = #"{"devices":[{"id":"1","name":"Kitchen","is_active":true,"type":"Speaker"},{"id":"2","name":"Pixel","is_active":false,"type":"Smartphone"},{"id":null,"name":"Mystery","type":"Hologram","is_restricted":true}]}"#
+        let devices = try WebAPI.decode(DeviceList.self, from: Data(json.utf8)).devices
+        #expect(devices.map(\.symbol) == ["hifispeaker", "iphone", "speaker.wave.2"])
+        #expect(devices[0].isActive == true)
+        #expect(devices[2].id == nil && devices[2].isRestricted == true)
+    }
+}

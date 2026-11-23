@@ -95,6 +95,7 @@ struct CollectionView: View {
                 )
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle(collection?.title ?? "")
         .task(id: source) {
             guard collection == nil else {

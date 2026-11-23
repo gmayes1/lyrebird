@@ -18,6 +18,7 @@
 		3B467E30BCB56ED9B42E00A0 /* SoloistProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = B38978341B2707AACDFA45AE /* SoloistProtocol.swift */; };
 		3CE0682EA67450CCDFAF556B /* TransportBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82905E02073D3AA76411BB36 /* TransportBar.swift */; };
 		3EE2FDB73E6BEF87A2E45896 /* SoloistEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B47B0847D297BDB9387728E /* SoloistEngine.swift */; };
+		472C27B7462E956DB02B8632 /* DevicePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 410EDC7337B5E0E4D729EA92 /* DevicePicker.swift */; };
 		5403872F5F4E9D353A517376 /* PulseAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54299C387C8E7F7771037AA2 /* PulseAnalyzer.swift */; };
 		60FCE95AB16FD4CB527716FF /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAA054269056B64739E9702F /* AppModel.swift */; };
 		6AAE59D2CF3223D8769C9AA7 /* PulseFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22013272871DF0B185975517 /* PulseFeed.swift */; };
@@ -62,6 +63,7 @@
 		3602CAE8FCB18A627B5643A4 /* NowPlayingBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingBridge.swift; sourceTree = "<group>"; };
 		3B7A9C276AB7FD0BF644EEC1 /* FilePulse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilePulse.swift; sourceTree = "<group>"; };
 		40C37A33889326947DB2B54A /* CatalogModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogModels.swift; sourceTree = "<group>"; };
+		410EDC7337B5E0E4D729EA92 /* DevicePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevicePicker.swift; sourceTree = "<group>"; };
 		47D68F02A754C473EC4CE71E /* CollectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionView.swift; sourceTree = "<group>"; };
 		4B47B0847D297BDB9387728E /* SoloistEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoloistEngine.swift; sourceTree = "<group>"; };
 		4E8C5423C0BD9F4B464061D2 /* Mosaic.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Mosaic.metal; sourceTree = "<group>"; };
@@ -95,6 +97,7 @@
 			children = (
 				CCE236D3AAE88AAD634427BE /* ArtistView.swift */,
 				47D68F02A754C473EC4CE71E /* CollectionView.swift */,
+				410EDC7337B5E0E4D729EA92 /* DevicePicker.swift */,
 				BEE59B4E42D9D6EC6325B9A3 /* LibraryControls.swift */,
 				036D8BE3D37AAF1C98E61410 /* Motion.swift */,
 				FCDB456AF126DA8F8811FC8C /* RootView.swift */,
@@ -305,6 +308,7 @@
 				02E07CFAFE73D57C1874BBAE /* ArtistView.swift in Sources */,
 				83BCE0D761AEC0601AC1C269 /* CatalogModels.swift in Sources */,
 				88DB867031FFC5E9BFE3F8D5 /* CollectionView.swift in Sources */,
+				472C27B7462E956DB02B8632 /* DevicePicker.swift in Sources */,
 				7A826B1D2B4EFAB428708F57 /* FilePulse.swift in Sources */,
 				E182E83350E341751A6621CC /* Keychain.swift in Sources */,
 				F3797F5D4CA96DEB007F6A6D /* LibraryControls.swift in Sources */,

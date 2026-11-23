@@ -59,6 +59,7 @@ struct ArtistView: View {
                 )
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle(link.name)
         .task(id: link) {
             guard page == nil else {

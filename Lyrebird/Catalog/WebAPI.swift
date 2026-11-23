@@ -178,6 +178,11 @@ nonisolated struct WebAPI: Sendable {
         try await get(DeviceList.self, "me/player/devices").devices
     }
 
+    func transfer(to device: String, play: Bool) async throws {
+        struct Body: Encodable { var deviceIds: [String]; var play: Bool }
+        _ = try await send("PUT", "me/player", body: Self.json(Body(deviceIds: [device], play: play)))
+    }
+
     func play(_ request: PlayRequest, on device: String) async throws {
         let encoder = JSONEncoder()
         encoder.keyEncodingStrategy = .convertToSnakeCase

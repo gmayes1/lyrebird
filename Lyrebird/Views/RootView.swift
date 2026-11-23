@@ -94,6 +94,7 @@ struct RootView: View {
             }
             NavigationStack(path: $model.path) {
                 ShelfView(shelf: shelf ?? .liked)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .navigationDestination(for: Album.self) { album in
                         CollectionView(source: .album(album))
                     }
@@ -108,7 +109,7 @@ struct RootView: View {
                 TransportBar()
             }
             .scrollEdgeEffectStyle(.soft, for: .all)
-            .frame(minWidth: Self.mainMinWidth, maxWidth: .infinity)
+            .frame(minWidth: Self.mainMinWidth, maxWidth: .infinity, maxHeight: .infinity)
             .onGeometryChange(for: CGFloat.self, of: \.size.width) { mainWidth = $0 }
             if showsSleeve {
                 SleeveView()
@@ -118,8 +119,10 @@ struct RootView: View {
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .padding([.horizontal, .bottom], Self.gap)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .environment(\.accent, accent?.color)
         .animation(.smooth(duration: 0.3), value: showsSidebar)
         .animation(.smooth(duration: 0.3), value: showsSleeve)

@@ -83,6 +83,7 @@ struct TransportBar: View {
             .layoutPriority(1)
 
             HStack(spacing: 10) {
+                DevicePicker()
                 Image(systemName: player.volume == 0 ? "speaker.slash.fill" : "speaker.wave.3.fill",
                       variableValue: Double(player.volume) / 100)
                     .contentTransition(.symbolEffect(.replace))
@@ -108,6 +109,11 @@ struct TransportBar: View {
         .padding(.top, 6)
         .padding(.bottom, 4)
         .frame(maxWidth: .infinity)
+        .overlay(alignment: .top) {
+            ElsewhereBanner()
+                .offset(y: -40)
+        }
+        .animation(Motion.swap, value: model.playingElsewhere?.name)
     }
 
     private var problem: String? {

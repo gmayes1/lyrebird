@@ -140,6 +140,23 @@ nonisolated struct ConnectDevice: Decodable, Sendable, Hashable {
     var id: String?
     var name: String
     var isActive: Bool?
+    var type: String?
+    var isRestricted: Bool?
+
+    var symbol: String {
+        switch type?.lowercased() {
+        case "computer": "laptopcomputer"
+        case "smartphone": "iphone"
+        case "tablet": "ipad"
+        case "speaker": "hifispeaker"
+        case "tv", "stb", "castvideo": "tv"
+        case "castaudio", "audiodongle": "airplayaudio"
+        case "avr": "hifireceiver"
+        case "gameconsole": "gamecontroller"
+        case "automobile": "car"
+        default: "speaker.wave.2"
+        }
+    }
 }
 
 nonisolated struct DeviceList: Decodable, Sendable {

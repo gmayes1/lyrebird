@@ -51,6 +51,9 @@ final class AppModel {
     var deleting: Playlist?
     var path = NavigationPath()
     private(set) var artistPages: [String: ArtistPage] = [:]
+    private(set) var devices: [ConnectDevice] = []
+    private(set) var isLoadingDevices = false
+    private(set) var playingElsewhere: ConnectDevice?
     @ObservationIgnored private var snapshot = LibrarySnapshot()
     @ObservationIgnored private var saving: Task<Void, Never>?
     static let libraryFreshness: TimeInterval = 15 * 60
@@ -664,6 +667,46 @@ final class AppModel {
         } catch {
             page.following = !following
             artistPages[link.id] = page
+            lastFailure = error.localizedDescription
+        }
+    }
+
+    func loadDevices() async {
+        isLoadingDevices = true
+        defer { isLoadingDevices = false }
+        do {
+            let found = try await api.devices()
+            devices = found.sorted { lhs, rhs in
+                if (lhs.name == SoloistEngine.deviceName) != (rhs.name == SoloistEngine.deviceName) { return lhs.name == SoloistEngine.deviceName }
+                return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+            }
+            if let id = found.first(where: { $0.name == SoloistEngine.deviceName })?.id { deviceID = id }
+            playingElsewhere = found.first { $0.isActive == true && $0.name != SoloistEngine.deviceName }
+            lastFailure = nil
+        } catch {
+            lastFailure = error.localizedDescription
+        }
+    }
+
+    func transfer(to device: ConnectDevice) async {
+        guard let id = device.id else { return }
+        do {
+            try await api.transfer(to: id, play: player.isPlaying || playingElsewhere != nil)
+            playingElsewhere = device.name == SoloistEngine.deviceName ? nil : device
+            for index in devices.indices { devices[index].isActive = devices[index].id == id }
+            lastFailure = nil
+        } catch {
+            lastFailure = error.localizedDescription
+        }
+    }
+
+    func playHere() async {
+        do {
+            let id = try await soloistDevice()
+            try await api.transfer(to: id, play: true)
+            playingElsewhere = nil
+            lastFailure = nil
+        } catch {
             lastFailure = error.localizedDescription
         }
     }
