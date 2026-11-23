@@ -49,7 +49,13 @@ final class AppModel {
     let account = SpotifyAccount()
 
     private(set) var playlists: [Playlist] = []
-    private(set) var albums: [Album] = []
+    private(set) var albums: [Album] = [] {
+        didSet {
+            let ids = Set(albums.map(\.id))
+            if ids != savedAlbumIDs { savedAlbumIDs = ids }
+        }
+    }
+    private(set) var savedAlbumIDs: Set<String> = []
     private(set) var results = SearchResults()
     private(set) var lastFailure: String?
     private(set) var isLoadingLibrary = false
@@ -491,7 +497,7 @@ final class AppModel {
     }
 
     func isSaved(_ album: Album) -> Bool {
-        albums.contains { $0.id == album.id }
+        savedAlbumIDs.contains(album.id)
     }
 
     func setSaved(_ saved: Bool, _ album: Album) async {

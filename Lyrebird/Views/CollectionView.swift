@@ -34,6 +34,7 @@ struct CollectionView: View {
                 let playing = model.player.item?.uri
                 let isPlaying = model.player.isPlaying
                 let liked = model.likedURIs
+                let editable = playlist.flatMap { model.canEdit($0) ? $0 : nil }
                 List(selection: $selection) {
                     CollectionHeader(collection: collection, symbol: source == .shelf(.liked) ? "heart.fill" : "music.note")
                         .listRowSeparator(.hidden)
@@ -47,12 +48,12 @@ struct CollectionView: View {
                     }
                     if let playlist, model.canReorder(playlist) {
                         ForEach(collection.entries) { entry in
-                            row(entry, in: collection, playing: playing, isPlaying: isPlaying, liked: liked)
+                            row(entry, in: collection, editable: editable, playing: playing, isPlaying: isPlaying, liked: liked)
                         }
                         .reorderable()
                     } else {
                         ForEach(collection.entries) { entry in
-                            row(entry, in: collection, playing: playing, isPlaying: isPlaying, liked: liked)
+                            row(entry, in: collection, editable: editable, playing: playing, isPlaying: isPlaying, liked: liked)
                                 .draggable(containerItemID: entry.id)
                         }
                     }
@@ -123,7 +124,7 @@ struct CollectionView: View {
         }
     }
 
-    private func row(_ entry: TrackEntry, in collection: Collection, playing: String?, isPlaying: Bool, liked: Set<String>) -> some View {
+    private func row(_ entry: TrackEntry, in collection: Collection, editable: Playlist?, playing: String?, isPlaying: Bool, liked: Set<String>) -> some View {
         let isCurrent = entry.track.uri == playing
         return TrackRow(
             number: entry.number,
@@ -139,9 +140,9 @@ struct CollectionView: View {
             TrackSwipeLike(track: entry.track, liked: liked.contains(entry.track.uri))
         }
         .swipeActions(edge: .trailing) {
-            if let playlist, model.canEdit(playlist) {
+            if let editable {
                 Button("Remove", systemImage: "minus.circle", role: .destructive) {
-                    Task { await model.remove([entry], from: playlist) }
+                    Task { await model.remove([entry], from: editable) }
                 }
             }
             TrackSwipeQueue(track: entry.track)
@@ -289,9 +290,9 @@ struct AlbumGrid: View {
                     .buttonStyle(PressStyle())
                     .reveal(index, shown: revealed)
                     .swipeActions(edge: .trailing) {
-                        AlbumSwipeSave(album: album)
+                        AlbumSwipeSave(album: album, saved: true)
                     }
-                    .contextMenu { AlbumMenu(album: album) }
+                    .contextMenu { AlbumMenu(album: album, saved: true) }
                 }
             }
             .padding(16)
@@ -334,9 +335,9 @@ struct TrackSwipeQueue: View {
 struct AlbumSwipeSave: View {
     @Environment(AppModel.self) private var model
     var album: Album
+    var saved: Bool
 
     var body: some View {
-        let saved = model.isSaved(album)
         Button(saved ? "Remove" : "Save", systemImage: saved ? "minus.circle" : "plus.circle", role: saved ? .destructive : nil) {
             Task { await model.setSaved(!saved, album) }
         }
@@ -347,10 +348,11 @@ struct AlbumSwipeSave: View {
 struct AlbumMenu: View {
     @Environment(AppModel.self) private var model
     var album: Album
+    var saved: Bool
 
     var body: some View {
         Button("Play") { model.player.play(uri: album.uri) }
-        if model.isSaved(album) {
+        if saved {
             Button("Remove from Library", role: .destructive) { Task { await model.setSaved(false, album) } }
         } else {
             Button("Save to Library") { Task { await model.setSaved(true, album) } }

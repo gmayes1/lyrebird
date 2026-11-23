@@ -186,6 +186,7 @@ struct AlbumShelf: View {
     var albums: [Album]
 
     var body: some View {
+        let saved = model.savedAlbumIDs
         ScrollView(.horizontal) {
             LazyHStack(spacing: 6) {
                 ForEach(albums) { album in
@@ -193,7 +194,7 @@ struct AlbumShelf: View {
                         AlbumCard(album: album)
                     }
                     .buttonStyle(PressStyle())
-                    .contextMenu { AlbumMenu(album: album) }
+                    .contextMenu { AlbumMenu(album: album, saved: saved.contains(album.id)) }
                 }
             }
             .padding(.vertical, 4)
