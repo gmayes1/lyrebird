@@ -3,6 +3,7 @@ import AVFoundation
 import Accelerate
 import Foundation
 import Metal
+import Synchronization
 import Testing
 @testable import Lyrebird
 
@@ -778,5 +779,43 @@ import Testing
         #expect(devices[0].isActive == true)
         #expect(devices[2].deviceID == nil && devices[2].isRestricted == true)
         #expect(Set(devices.map(\.id)).count == 3)
+    }
+}
+
+@Suite @MainActor struct CollectionSlotTests {
+    nonisolated final class Flag: Sendable {
+        private let state = Mutex(false)
+        var fired: Bool { state.withLock { $0 } }
+        func fire() { state.withLock { $0 = true } }
+    }
+
+    static func collection(_ title: String, _ count: Int) -> Collection {
+        Collection(title: title, subtitle: "", uri: nil, artwork: nil, tracks: (0 ..< count).map { LibraryCacheTests.track("\(title)\($0)") })
+    }
+
+    @Test func `a change to one collection does not notify views watching another`() {
+        let old = ["liked": Self.collection("liked", 3), "spotify:playlist:p": Self.collection("p", 2)]
+        let slots = ["liked": CollectionSlot(old["liked"]), "spotify:playlist:p": CollectionSlot(old["spotify:playlist:p"])]
+        let playlistWatcher = Flag()
+        let likedWatcher = Flag()
+        withObservationTracking { _ = slots["spotify:playlist:p"]?.collection } onChange: { playlistWatcher.fire() }
+        withObservationTracking { _ = slots["liked"]?.collection } onChange: { likedWatcher.fire() }
+
+        var new = old
+        new["liked"] = Self.collection("liked", 4)
+        AppModel.publish(old: old, new: new, to: slots)
+
+        #expect(likedWatcher.fired)
+        #expect(!playlistWatcher.fired)
+        #expect(slots["liked"]?.collection?.tracks.count == 4)
+    }
+
+    @Test func `rewriting an identical collection notifies nobody`() {
+        let old = ["liked": Self.collection("liked", 3)]
+        let slots = ["liked": CollectionSlot(old["liked"])]
+        let watcher = Flag()
+        withObservationTracking { _ = slots["liked"]?.collection } onChange: { watcher.fire() }
+        AppModel.publish(old: old, new: old, to: slots)
+        #expect(!watcher.fired)
     }
 }

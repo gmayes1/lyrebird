@@ -20,7 +20,7 @@ struct CollectionView: View {
     }
 
     private var collection: Collection? {
-        key.flatMap { model.collections[$0] }
+        key.map { model.slot(for: $0).collection } ?? nil
     }
 
     private var playlist: Playlist? {

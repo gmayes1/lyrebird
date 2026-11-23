@@ -35,6 +35,15 @@ struct Collection: Hashable {
 }
 
 @Observable
+final class CollectionSlot {
+    var collection: Collection?
+
+    init(_ collection: Collection?) {
+        self.collection = collection
+    }
+}
+
+@Observable
 final class AppModel {
     let engine = SoloistEngine()
     let account = SpotifyAccount()
@@ -47,7 +56,10 @@ final class AppModel {
 
     var query = ""
 
-    private(set) var collections: [String: Collection] = [:]
+    @ObservationIgnored private(set) var collections: [String: Collection] = [:] {
+        didSet { publish(from: oldValue) }
+    }
+    @ObservationIgnored private var slots: [String: CollectionSlot] = [:]
     private(set) var likedURIs: Set<String> = []
     private(set) var profile: Profile?
     private(set) var editing: Set<String> = []
@@ -61,6 +73,23 @@ final class AppModel {
     @ObservationIgnored private var snapshot = LibrarySnapshot()
     @ObservationIgnored private var saving: Task<Void, Never>?
     static let libraryFreshness: TimeInterval = 15 * 60
+
+    func slot(for key: String) -> CollectionSlot {
+        if let existing = slots[key] { return existing }
+        let made = CollectionSlot(collections[key])
+        slots[key] = made
+        return made
+    }
+
+    private func publish(from old: [String: Collection]) {
+        Self.publish(old: old, new: collections, to: slots)
+    }
+
+    static func publish(old: [String: Collection], new: [String: Collection], to slots: [String: CollectionSlot]) {
+        for (key, slot) in slots where old[key] != new[key] {
+            slot.collection = new[key]
+        }
+    }
 
     var editablePlaylists: [Playlist] {
         playlists.filter(canEdit)
