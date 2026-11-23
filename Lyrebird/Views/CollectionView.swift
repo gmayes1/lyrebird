@@ -167,6 +167,7 @@ struct TrackRow: View {
         .lineLimit(1)
         .opacity(track.canPlay ? 1 : 0.4)
         .animation(Motion.enter, value: isCurrent)
+        .listRowBackground(isCurrent ? PlayingRowGlass() : nil)
     }
 }
 
@@ -201,7 +202,7 @@ struct AlbumGrid: View {
 
     var body: some View {
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 128, maximum: 160), spacing: 14)], spacing: 16) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 144, maximum: 176), spacing: 6)], spacing: 6) {
                 ForEach(albums.enumerated(), id: \.element.id) { index, album in
                     NavigationLink(value: album) {
                         AlbumCard(album: album)
@@ -229,7 +230,7 @@ struct AlbumCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             ArtworkView(url: album.images?.best(for: 160), side: 128)
-                .scaleEffect(hovering && !reduce ? 1.04 : 1)
+                .scaleEffect(hovering && !reduce ? 1.03 : 1)
                 .shadow(color: .black.opacity(hovering ? 0.45 : 0), radius: 14, y: 8)
             Text(album.name)
                 .font(.callout.weight(.medium))
@@ -240,6 +241,8 @@ struct AlbumCard: View {
                 .lineLimit(1)
         }
         .frame(width: 128, alignment: .leading)
+        .padding(8)
+        .glassEffect(hovering ? .regular.interactive() : .identity, in: .rect(cornerRadius: 18))
         .contentShape(.rect)
         .onHover { hovering = $0 }
         .animation(Motion.hover, value: hovering)

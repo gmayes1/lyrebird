@@ -3,12 +3,14 @@ import SwiftUI
 struct TransportBar: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.accent) private var accent
     @State private var nextTaps = 0
     @State private var backTaps = 0
 
     var body: some View {
         let player = model.player
-        HStack(spacing: 16) {
+        GlassEffectContainer(spacing: 22) {
+        HStack(spacing: 12) {
             HStack(spacing: 10) {
                 SwapArtwork(url: player.item?.cover(preferring: ["default", "small", "large"]), side: 40)
                 ZStack(alignment: .leading) {
@@ -27,6 +29,9 @@ struct TransportBar: View {
                 }
                 .animation(Motion.swap, value: player.item?.uri)
             }
+            .padding(6)
+            .padding(.trailing, 10)
+            .glassEffect(.regular.interactive(), in: .capsule)
             .frame(minWidth: 110, maxWidth: .infinity, alignment: .leading)
 
             VStack(spacing: 4) {
@@ -43,8 +48,11 @@ struct TransportBar: View {
                     Button(player.isPlaying ? "Pause" : "Play", systemImage: player.isPlaying ? "pause.fill" : "play.fill") {
                         player.toggle()
                     }
-                    .font(.title2)
+                    .font(.title3)
                     .contentTransition(.symbolEffect(.replace.magic(fallback: .replace)))
+                    .buttonStyle(.glassProminent)
+                    .buttonBorderShape(.circle)
+                    .controlSize(.large)
                     Button("Next", systemImage: "forward.fill") {
                         nextTaps += 1
                         player.next()
@@ -63,7 +71,10 @@ struct TransportBar: View {
 
                 Scrubber()
             }
-            .frame(maxWidth: 520)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 8)
+            .frame(maxWidth: 560)
+            .glassEffect(.regular.tint(accent?.opacity(0.22)).interactive(), in: .rect(cornerRadius: 24))
             .layoutPriority(1)
 
             HStack(spacing: 10) {
@@ -82,10 +93,15 @@ struct TransportBar: View {
                 .controlSize(.small)
                 .frame(minWidth: 60, maxWidth: 110)
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .glassEffect(.regular.interactive(), in: .capsule)
             .frame(minWidth: 90, maxWidth: .infinity, alignment: .trailing)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 6)
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 6)
+        .padding(.bottom, 4)
         .frame(maxWidth: .infinity)
     }
 
@@ -146,6 +162,7 @@ struct Scrubber: View {
 struct SleeveView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.accent) private var accent
 
     var body: some View {
         let player = model.player
@@ -169,7 +186,7 @@ struct SleeveView: View {
                     }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.white.opacity(0.08), in: .rect(cornerRadius: 10))
+                    .glassEffect(.regular.tint(accent?.opacity(0.25)), in: .rect(cornerRadius: 14))
                     .transition(Motion.riseTransition(reduce: reduce))
                 }
                 ZStack(alignment: .topLeading) {

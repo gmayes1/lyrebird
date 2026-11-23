@@ -96,3 +96,18 @@ struct SwapArtwork: View {
         }
     }
 }
+
+extension EnvironmentValues {
+    @Entry var accent: Color?
+}
+
+struct PlayingRowGlass: View {
+    @Environment(\.accent) private var accent
+
+    var body: some View {
+        Color.clear
+            .glassEffect(.regular.tint(accent?.opacity(0.3)), in: .rect(cornerRadius: 9))
+            .padding(.horizontal, 4)
+            .padding(.vertical, 1)
+    }
+}

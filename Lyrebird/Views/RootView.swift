@@ -7,7 +7,8 @@ struct RootView: View {
     @State private var showsSidebar = true
     @State private var accent: Accent?
 
-    private static let sidebarWidth: CGFloat = 212
+    private static let sidebarWidth: CGFloat = 220
+    private static let gap: CGFloat = 10
     private static let sleeveWidth: CGFloat = 288
     private static let mainMinWidth: CGFloat = 520
 
@@ -18,11 +19,11 @@ struct RootView: View {
     }
 
     private var searchOffset: CGFloat {
-        ((showsSidebar ? Self.sidebarWidth : 0) - (showsSleeve ? Self.sleeveWidth : 0)) / 2
+        ((showsSidebar ? Self.sidebarWidth + Self.gap : 0) - (showsSleeve ? Self.sleeveWidth + Self.gap : 0)) / 2
     }
 
     private var minimumWidth: CGFloat {
-        Self.mainMinWidth + (showsSidebar ? Self.sidebarWidth : 0) + (showsSleeve ? Self.sleeveWidth : 0)
+        Self.mainMinWidth + Self.gap * 2 + (showsSidebar ? Self.sidebarWidth + Self.gap : 0) + (showsSleeve ? Self.sleeveWidth + Self.gap : 0)
     }
     @AppStorage("movingSleeve") private var movingSleeve = true
     @AppStorage("beatSync") private var beatSync = true
@@ -81,10 +82,14 @@ struct RootView: View {
     private var browser: some View {
         @Bindable var model = model
         let cover = model.player.item?.cover(preferring: ["default", "large", "small"])
-        return HStack(spacing: 0) {
+        return GlassEffectContainer(spacing: 0) {
+        HStack(spacing: Self.gap) {
             if showsSidebar {
                 Sidebar(shelf: $shelf, accent: accent?.color)
+                    .padding(.vertical, 8)
                     .frame(width: Self.sidebarWidth)
+                    .glassEffect(.regular, in: .rect(cornerRadius: 26))
+                    .glassEffectTransition(.materialize)
                     .transition(.move(edge: .leading).combined(with: .opacity))
             }
             NavigationStack {
@@ -105,9 +110,14 @@ struct RootView: View {
             if showsSleeve {
                 SleeveView()
                     .frame(width: Self.sleeveWidth)
+                    .glassEffect(.regular, in: .rect(cornerRadius: 26))
+                    .glassEffectTransition(.materialize)
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
+        }
+        .padding([.horizontal, .bottom], Self.gap)
+        .environment(\.accent, accent?.color)
         .animation(.smooth(duration: 0.3), value: showsSidebar)
         .animation(.smooth(duration: 0.3), value: showsSleeve)
         .toolbar {
@@ -232,6 +242,7 @@ struct ShelfView: View {
 
 struct SearchField: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accent) private var accent
     @Binding var shelf: Shelf?
     @FocusState private var focused: Bool
 
@@ -252,11 +263,11 @@ struct SearchField: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.8)))
             }
         }
-        .padding(.horizontal, 12)
-        .frame(height: 30)
-        .background(.white.opacity(focused ? 0.16 : 0.09), in: .capsule)
+        .padding(.horizontal, 14)
+        .frame(height: 34)
+        .glassEffect(.regular.tint(focused ? accent?.opacity(0.25) : nil).interactive(), in: .capsule)
         .overlay {
-            Capsule().strokeBorder(.tint.opacity(focused ? 0.7 : 0), lineWidth: 1)
+            Capsule().strokeBorder(.tint.opacity(focused ? 0.6 : 0), lineWidth: 1)
         }
         .animation(Motion.hover, value: focused)
         .animation(Motion.enter, value: model.query.isEmpty)
