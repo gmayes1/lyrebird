@@ -6,7 +6,7 @@ import QuartzCore
 import Synchronization
 import os
 
-nonisolated struct LacquerUniforms {
+nonisolated struct MosaicUniforms {
     var resolution: SIMD2<Float> = .zero
     var time: Float = 0
     var blend: Float = 1
@@ -59,11 +59,11 @@ nonisolated struct Swatch: Sendable {
     }
 }
 
-final class LacquerRenderer {
+final class MosaicRenderer {
     static let slots = 3
 
     let device: any MTLDevice
-    let pipelines: LacquerPipelines
+    let pipelines: MosaicPipelines
     private let queue: any MTL4CommandQueue
     private let commandBuffer: any MTL4CommandBuffer
     private let allocators: [any MTL4CommandAllocator]
@@ -83,17 +83,17 @@ final class LacquerRenderer {
     private(set) var flowTime: Double = 0
     private(set) var blend: Float = 1
     var dim: Float = 0.8
-    var quality = LacquerQuality.full
+    var quality = MosaicQuality.full
     var levels = PulseLevels.rest
 
     var isTransitioning: Bool { blend < 1 }
 
-    init?(archiveDirectory: URL? = LacquerPipelines.archiveDirectory) {
+    init?(archiveDirectory: URL? = MosaicPipelines.archiveDirectory) {
         guard let device = MTLCreateSystemDefaultDevice(),
               let queue = device.makeMTL4CommandQueue(),
               let commandBuffer = device.makeCommandBuffer(),
               let library = device.makeDefaultLibrary(),
-              let pipelines = LacquerPipelines(device: device, library: library, archiveDirectory: archiveDirectory),
+              let pipelines = MosaicPipelines(device: device, library: library, archiveDirectory: archiveDirectory),
               let frames = device.makeSharedEvent()
         else { return nil }
         self.device = device
@@ -120,7 +120,7 @@ final class LacquerRenderer {
             return nil
         }
 
-        let stride = MemoryLayout<LacquerUniforms>.stride
+        let stride = MemoryLayout<MosaicUniforms>.stride
         let samplerDescriptor = MTLSamplerDescriptor()
         samplerDescriptor.minFilter = .linear
         samplerDescriptor.magFilter = .linear
@@ -217,7 +217,7 @@ final class LacquerRenderer {
     }
 
     private func encode(into target: any MTLTexture, headroom: Float) -> Bool {
-        guard let output = LacquerOutput(pixelFormat: target.pixelFormat),
+        guard let output = MosaicOutput(pixelFormat: target.pixelFormat),
               let pipeline = pipelines.pipeline(quality: quality, output: output)
         else { return false }
 
@@ -228,8 +228,8 @@ final class LacquerRenderer {
         releaseFinished()
 
         let slot = Int(frame % UInt64(Self.slots))
-        let stride = MemoryLayout<LacquerUniforms>.stride
-        var values = LacquerUniforms(
+        let stride = MemoryLayout<MosaicUniforms>.stride
+        var values = MosaicUniforms(
             resolution: SIMD2(Float(target.width), Float(target.height)),
             time: Float(flowTime),
             blend: blend,
@@ -309,10 +309,10 @@ final class LacquerRenderer {
 
 #if DEBUG
 nonisolated final class GPUTiming: Sendable {
-    static let shared: GPUTiming? = ProcessInfo.processInfo.environment["LYREBIRD_LACQUER_GPU_TIMING"] != nil ? GPUTiming() : nil
+    static let shared: GPUTiming? = ProcessInfo.processInfo.environment["LYREBIRD_MOSAIC_GPU_TIMING"] != nil ? GPUTiming() : nil
 
     private let samples = Mutex<[Double]>([])
-    private let log = Logger(subsystem: "com.maderastudios.lyrebird", category: "lacquer")
+    private let log = Logger(subsystem: "com.maderastudios.lyrebird", category: "mosaic")
 
     func record(_ seconds: CFTimeInterval) {
         let report = samples.withLock { values -> [Double]? in

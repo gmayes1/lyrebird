@@ -2,28 +2,28 @@ import AppKit
 import QuartzCore
 import SwiftUI
 
-struct LacquerView: NSViewRepresentable {
+struct MosaicView: NSViewRepresentable {
     var artwork: URL?
     var isPlaying: Bool
     var pulse: PulseFeed?
 
-    func makeNSView(context: Context) -> LacquerSurface {
-        LacquerSurface()
+    func makeNSView(context: Context) -> MosaicSurface {
+        MosaicSurface()
     }
 
-    func updateNSView(_ surface: LacquerSurface, context: Context) {
+    func updateNSView(_ surface: MosaicSurface, context: Context) {
         surface.isPlaying = isPlaying
         surface.pulse = pulse
         surface.artwork = artwork
     }
 
-    static func dismantleNSView(_ surface: LacquerSurface, coordinator: ()) {
+    static func dismantleNSView(_ surface: MosaicSurface, coordinator: ()) {
         surface.shutDown()
     }
 }
 
-final class LacquerSurface: NSView, @MainActor CAMetalDisplayLinkDelegate {
-    private let renderer = LacquerRenderer()
+final class MosaicSurface: NSView, @MainActor CAMetalDisplayLinkDelegate {
+    private let renderer = MosaicRenderer()
     private let metalLayer = CAMetalLayer()
     private var link: CAMetalDisplayLink?
     private var lastTimestamp: CFTimeInterval?
@@ -66,9 +66,9 @@ final class LacquerSurface: NSView, @MainActor CAMetalDisplayLinkDelegate {
         }
     }
 
-    private var output = LacquerOutput.standard
+    private var output = MosaicOutput.standard
 
-    private func apply(_ next: LacquerOutput) {
+    private func apply(_ next: MosaicOutput) {
         output = next
         metalLayer.pixelFormat = next.pixelFormat
         switch next {
@@ -84,7 +84,7 @@ final class LacquerSurface: NSView, @MainActor CAMetalDisplayLinkDelegate {
 
     private func matchDisplay() {
         let potential = window?.screen?.maximumPotentialExtendedDynamicRangeColorComponentValue ?? 1
-        let wanted: LacquerOutput = potential > 1 ? .extended : .standard
+        let wanted: MosaicOutput = potential > 1 ? .extended : .standard
         if wanted != output { apply(wanted) }
         refreshPacing()
     }
@@ -116,9 +116,9 @@ final class LacquerSurface: NSView, @MainActor CAMetalDisplayLinkDelegate {
         let info = ProcessInfo.processInfo
         var light = info.isLowPowerModeEnabled || info.thermalState == .serious || info.thermalState == .critical
         #if DEBUG
-        if info.environment["LYREBIRD_LACQUER_QUALITY"] == "light" { light = true }
+        if info.environment["LYREBIRD_MOSAIC_QUALITY"] == "light" { light = true }
         #endif
-        let quality: LacquerQuality = light ? .light : .full
+        let quality: MosaicQuality = light ? .light : .full
         if quality != renderer.quality {
             renderer.quality = quality
             pendingFrames = max(pendingFrames, 1)
@@ -128,7 +128,7 @@ final class LacquerSurface: NSView, @MainActor CAMetalDisplayLinkDelegate {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
-        fatalError("LacquerSurface is created in code")
+        fatalError("MosaicSurface is created in code")
     }
 
     override func makeBackingLayer() -> CALayer {

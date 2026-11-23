@@ -276,7 +276,7 @@ import Testing
     }
 }
 
-@Suite(.serialized) @MainActor struct LacquerTests {
+@Suite(.serialized) @MainActor struct MosaicTests {
     private static func swatch(_ pixel: (Int, Int) -> (UInt8, UInt8, UInt8)) -> Swatch {
         var pixels: [UInt8] = []
         pixels.reserveCapacity(Swatch.side * Swatch.side * 4)
@@ -289,14 +289,14 @@ import Testing
         return Swatch(pixels: pixels)
     }
 
-    private static func target(_ renderer: LacquerRenderer, _ output: LacquerOutput) throws -> any MTLTexture {
+    private static func target(_ renderer: MosaicRenderer, _ output: MosaicOutput) throws -> any MTLTexture {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: output.pixelFormat, width: 96, height: 64, mipmapped: false)
         descriptor.usage = .renderTarget
         descriptor.storageMode = .shared
         return try #require(renderer.device.makeTexture(descriptor: descriptor))
     }
 
-    private static func meanRGB(_ texture: any MTLTexture, _ output: LacquerOutput) -> SIMD3<Double> {
+    private static func meanRGB(_ texture: any MTLTexture, _ output: MosaicOutput) -> SIMD3<Double> {
         let count = texture.width * texture.height
         let region = MTLRegionMake2D(0, 0, texture.width, texture.height)
         var sum = SIMD3<Double>.zero
@@ -318,12 +318,12 @@ import Testing
     }
 
     private static func temporaryDirectory() -> URL {
-        URL.temporaryDirectory.appending(path: "lacquer-tests-\(UUID().uuidString)")
+        URL.temporaryDirectory.appending(path: "mosaic-tests-\(UUID().uuidString)")
     }
 
-    @Test(arguments: LacquerQuality.allCases, LacquerOutput.allCases)
-    func `the cover's colour comes through every specialised pipeline`(quality: LacquerQuality, output: LacquerOutput) throws {
-        let renderer = try #require(LacquerRenderer(archiveDirectory: nil))
+    @Test(arguments: MosaicQuality.allCases, MosaicOutput.allCases)
+    func `the cover's colour comes through every specialised pipeline`(quality: MosaicQuality, output: MosaicOutput) throws {
+        let renderer = try #require(MosaicRenderer(archiveDirectory: nil))
         renderer.quality = quality
         renderer.show(Self.swatch { _, _ in (220, 40, 30) })
         renderer.advance(by: 2, flowing: false)
@@ -335,11 +335,11 @@ import Testing
     }
 
     @Test func `the full and light shaders really are different programs`() throws {
-        let renderer = try #require(LacquerRenderer(archiveDirectory: nil))
+        let renderer = try #require(MosaicRenderer(archiveDirectory: nil))
         renderer.show(Self.swatch { x, y in (UInt8(x * 4), UInt8(y * 4), 60) })
         renderer.advance(by: 2, flowing: false)
         var means: [SIMD3<Double>] = []
-        for quality in LacquerQuality.allCases {
+        for quality in MosaicQuality.allCases {
             renderer.quality = quality
             let texture = try Self.target(renderer, .standard)
             #expect(renderer.render(into: texture))
@@ -349,7 +349,7 @@ import Testing
     }
 
     @Test func `an uploaded cover replaces the previous one after the cross-fade`() throws {
-        let renderer = try #require(LacquerRenderer(archiveDirectory: nil))
+        let renderer = try #require(MosaicRenderer(archiveDirectory: nil))
         renderer.show(Self.swatch { _, _ in (220, 40, 30) })
         renderer.advance(by: 2, flowing: false)
         let texture = try Self.target(renderer, .standard)
@@ -363,8 +363,8 @@ import Testing
         #expect(mean.z > mean.x * 2, "mean \(mean)")
     }
 
-    @Test func `a beat brightens the lacquer and silence leaves it as before`() throws {
-        let renderer = try #require(LacquerRenderer(archiveDirectory: nil))
+    @Test func `a beat brightens the mosaic and silence leaves it as before`() throws {
+        let renderer = try #require(MosaicRenderer(archiveDirectory: nil))
         renderer.show(Self.swatch { x, y in (UInt8(80 + x), UInt8(40 + y), 120) })
         renderer.advance(by: 2, flowing: false)
         let texture = try Self.target(renderer, .standard)
@@ -383,12 +383,12 @@ import Testing
     @Test func `pipelines are written to an archive once and read back from it next time`() throws {
         let directory = Self.temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
-        let first = try #require(LacquerRenderer(archiveDirectory: directory))
+        let first = try #require(MosaicRenderer(archiveDirectory: directory))
         #expect(first.pipelines.archiveStatus == .written)
         let archives = try FileManager.default.contentsOfDirectory(atPath: directory.path)
         #expect(archives.count == 1)
         #expect(archives.first?.hasSuffix(".mtl4archive") == true)
-        let second = try #require(LacquerRenderer(archiveDirectory: directory))
+        let second = try #require(MosaicRenderer(archiveDirectory: directory))
         #expect(second.pipelines.archiveStatus == .loaded)
     }
 }
@@ -499,7 +499,7 @@ import Testing
         #expect(later < peak * 0.25, "later \(later)")
     }
 
-    @Test func `silence means no signal and the lacquer rests`() {
+    @Test func `silence means no signal and the mosaic rests`() {
         let analyzer = Self.analyze([Float](repeating: 0, count: Int(Self.rate * 8)))
         #expect(!analyzer.reading.hasSignal)
         #expect(analyzer.reading.levels(at: analyzer.reading.time) == .rest)
@@ -561,12 +561,12 @@ import Testing
     nonisolated static let output = ProcessInfo.processInfo.environment["LYREBIRD_PULSE_DEMO"]
 
     @Test(.enabled(if: output != nil))
-    func `render the lacquer moving to the cascade mix`() throws {
+    func `render the mosaic moving to the cascade mix`() throws {
         let source = URL(filePath: "syrinx/out/cascade.wav")
         let cover = URL(filePath: ProcessInfo.processInfo.environment["LYREBIRD_PULSE_COVER"] ?? "")
         let from = 140.0, seconds = 20.0, fps = 60.0
         let (samples, rate) = try PulseTests.monoSamples(of: source, from: from, seconds: seconds)
-        let renderer = try #require(LacquerRenderer(archiveDirectory: nil))
+        let renderer = try #require(MosaicRenderer(archiveDirectory: nil))
         renderer.show(try #require(Swatch.decode(try Data(contentsOf: cover))))
         renderer.advance(by: 2, flowing: false)
 

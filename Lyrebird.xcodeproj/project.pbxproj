@@ -10,15 +10,12 @@
 		0423A1E94DD07338F4AE32AB /* SoloistTap.swift in Sources */ = {isa = PBXBuildFile; fileRef = AED6EF2DE5DB327A0CF5AA73 /* SoloistTap.swift */; };
 		05E5CC57AD6B2353FF5E2DEB /* LoopbackRedirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = F422B4F05DA91DA781C52ECA /* LoopbackRedirect.swift */; };
 		083B41823A7D525E5EA3DFA5 /* Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 036D8BE3D37AAF1C98E61410 /* Motion.swift */; };
-		0D6527D0A34F6CCD178BCFD0 /* LacquerPipelines.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9590B43584B1C394C9817CE9 /* LacquerPipelines.swift */; };
 		0FD87FAC65FCA63601A35C9C /* WebAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 733F634169C0806ACF1379DC /* WebAPI.swift */; };
 		187AF6DD3750EC1DE513CC42 /* SpotifyAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FDCE9A76F1A1C08D96E2858 /* SpotifyAccount.swift */; };
+		2091BAC2C5EFDA221CE2317F /* MosaicPipelines.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B8712B2ADE11A8F64BC4C85 /* MosaicPipelines.swift */; };
 		3B467E30BCB56ED9B42E00A0 /* SoloistProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = B38978341B2707AACDFA45AE /* SoloistProtocol.swift */; };
 		3CE0682EA67450CCDFAF556B /* TransportBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82905E02073D3AA76411BB36 /* TransportBar.swift */; };
 		3EE2FDB73E6BEF87A2E45896 /* SoloistEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B47B0847D297BDB9387728E /* SoloistEngine.swift */; };
-		478C5712C2AFF33021B787AF /* LacquerRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73826AC4C08F3897AFDA241 /* LacquerRenderer.swift */; };
-		48F6F860A640E5DED79D4B98 /* LacquerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9238F87AF823C65A92BF4E36 /* LacquerView.swift */; };
-		4E3550BEB47FBA7D3C0D8DF9 /* Lacquer.metal in Sources */ = {isa = PBXBuildFile; fileRef = 00A5F1EC891097CCD566FD90 /* Lacquer.metal */; };
 		5403872F5F4E9D353A517376 /* PulseAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54299C387C8E7F7771037AA2 /* PulseAnalyzer.swift */; };
 		60FCE95AB16FD4CB527716FF /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAA054269056B64739E9702F /* AppModel.swift */; };
 		6AAE59D2CF3223D8769C9AA7 /* PulseFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22013272871DF0B185975517 /* PulseFeed.swift */; };
@@ -26,15 +23,18 @@
 		83BCE0D761AEC0601AC1C269 /* CatalogModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40C37A33889326947DB2B54A /* CatalogModels.swift */; };
 		852B1EB21B9281609DD12471 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCDB456AF126DA8F8811FC8C /* RootView.swift */; };
 		88DB867031FFC5E9BFE3F8D5 /* CollectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47D68F02A754C473EC4CE71E /* CollectionView.swift */; };
-		89AE8BFFD05DB1EC679878E8 /* Accent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C15ED94F139391E5AF84097 /* Accent.swift */; };
 		9A3A213A51660097D35D296C /* LyrebirdApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 736CB77B860CD4EAAAB7C813 /* LyrebirdApp.swift */; };
 		AB183DE38C04F20977745C8B /* PlayerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFED61A04D0D5C8BE56F5BF5 /* PlayerModel.swift */; };
+		BA752775EF43FABEDBA9E75A /* MosaicView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1F657BF6C9756D05C8D0B8 /* MosaicView.swift */; };
 		C33C42F29221924BF12EF831 /* SoloistInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CF20245C01F2420E04064E8 /* SoloistInstaller.swift */; };
 		C7ADF172B100BBD8618FCDA6 /* NowPlayingBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3602CAE8FCB18A627B5643A4 /* NowPlayingBridge.swift */; };
 		C85D2D5B6B7BA41E1607E412 /* LyrebirdTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B27AA7E90270001C8A73253 /* LyrebirdTests.swift */; };
+		CF3B5D1BC9A0AA46206F8EA4 /* MosaicRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF5B38A6BDE8B1346060E8AA /* MosaicRenderer.swift */; };
 		D0DC1178C1C5C49239CBD1C4 /* PKCE.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9A9FABEEE7A973F6EB1C095 /* PKCE.swift */; };
 		D2FE46E6872DE8F1794528F4 /* SoloistSocket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B4B867707B30177707ABEB1 /* SoloistSocket.swift */; };
+		DC18EF60BDC1135498ECBFEC /* Mosaic.metal in Sources */ = {isa = PBXBuildFile; fileRef = 4E8C5423C0BD9F4B464061D2 /* Mosaic.metal */; };
 		E182E83350E341751A6621CC /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = F685D2DBD986FBFFE805F8EC /* Keychain.swift */; };
+		ECFFD7BDC3A99EBF459D4760 /* Accent.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE2F8FC16DE2EC165F8AE091 /* Accent.swift */; };
 		F1C506055D36D4A457608312 /* SetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C524C4CF01C09952C8B7C1D /* SetupView.swift */; };
 /* End PBXBuildFile section */
 
@@ -49,7 +49,6 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		00A5F1EC891097CCD566FD90 /* Lacquer.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Lacquer.metal; sourceTree = "<group>"; };
 		036D8BE3D37AAF1C98E61410 /* Motion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Motion.swift; sourceTree = "<group>"; };
 		1B4B867707B30177707ABEB1 /* SoloistSocket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoloistSocket.swift; sourceTree = "<group>"; };
 		22013272871DF0B185975517 /* PulseFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PulseFeed.swift; sourceTree = "<group>"; };
@@ -62,20 +61,21 @@
 		40C37A33889326947DB2B54A /* CatalogModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogModels.swift; sourceTree = "<group>"; };
 		47D68F02A754C473EC4CE71E /* CollectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionView.swift; sourceTree = "<group>"; };
 		4B47B0847D297BDB9387728E /* SoloistEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoloistEngine.swift; sourceTree = "<group>"; };
-		4C15ED94F139391E5AF84097 /* Accent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Accent.swift; sourceTree = "<group>"; };
+		4E8C5423C0BD9F4B464061D2 /* Mosaic.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Mosaic.metal; sourceTree = "<group>"; };
 		54299C387C8E7F7771037AA2 /* PulseAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PulseAnalyzer.swift; sourceTree = "<group>"; };
 		733F634169C0806ACF1379DC /* WebAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebAPI.swift; sourceTree = "<group>"; };
 		736CB77B860CD4EAAAB7C813 /* LyrebirdApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyrebirdApp.swift; sourceTree = "<group>"; };
+		7F1F657BF6C9756D05C8D0B8 /* MosaicView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MosaicView.swift; sourceTree = "<group>"; };
 		82905E02073D3AA76411BB36 /* TransportBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransportBar.swift; sourceTree = "<group>"; };
-		9238F87AF823C65A92BF4E36 /* LacquerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LacquerView.swift; sourceTree = "<group>"; };
 		94E0DE4F7C52FF4C21D164B5 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
-		9590B43584B1C394C9817CE9 /* LacquerPipelines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LacquerPipelines.swift; sourceTree = "<group>"; };
 		9B27AA7E90270001C8A73253 /* LyrebirdTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyrebirdTests.swift; sourceTree = "<group>"; };
+		9B8712B2ADE11A8F64BC4C85 /* MosaicPipelines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MosaicPipelines.swift; sourceTree = "<group>"; };
 		AED6EF2DE5DB327A0CF5AA73 /* SoloistTap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoloistTap.swift; sourceTree = "<group>"; };
 		B38978341B2707AACDFA45AE /* SoloistProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoloistProtocol.swift; sourceTree = "<group>"; };
+		BE2F8FC16DE2EC165F8AE091 /* Accent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Accent.swift; sourceTree = "<group>"; };
+		BF5B38A6BDE8B1346060E8AA /* MosaicRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MosaicRenderer.swift; sourceTree = "<group>"; };
 		BFED61A04D0D5C8BE56F5BF5 /* PlayerModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerModel.swift; sourceTree = "<group>"; };
 		D9A9FABEEE7A973F6EB1C095 /* PKCE.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PKCE.swift; sourceTree = "<group>"; };
-		E73826AC4C08F3897AFDA241 /* LacquerRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LacquerRenderer.swift; sourceTree = "<group>"; };
 		ECD1BC072561E3F7632A0690 /* Lyrebird.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Lyrebird.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F422B4F05DA91DA781C52ECA /* LoopbackRedirect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoopbackRedirect.swift; sourceTree = "<group>"; };
 		F685D2DBD986FBFFE805F8EC /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
@@ -116,18 +116,6 @@
 			path = Pulse;
 			sourceTree = "<group>";
 		};
-		2B14B66F9E2592C3DDA2A0D3 /* Lacquer */ = {
-			isa = PBXGroup;
-			children = (
-				4C15ED94F139391E5AF84097 /* Accent.swift */,
-				00A5F1EC891097CCD566FD90 /* Lacquer.metal */,
-				9590B43584B1C394C9817CE9 /* LacquerPipelines.swift */,
-				E73826AC4C08F3897AFDA241 /* LacquerRenderer.swift */,
-				9238F87AF823C65A92BF4E36 /* LacquerView.swift */,
-			);
-			path = Lacquer;
-			sourceTree = "<group>";
-		};
 		4457E35444EE14827BA40045 /* Lyrebird */ = {
 			isa = PBXGroup;
 			children = (
@@ -136,7 +124,7 @@
 				736CB77B860CD4EAAAB7C813 /* LyrebirdApp.swift */,
 				756456B22166FBDD7E98582B /* Account */,
 				DA1D2AEF72C6272EE5D4090B /* Catalog */,
-				2B14B66F9E2592C3DDA2A0D3 /* Lacquer */,
+				E1DBEB4332B87AE926F7B709 /* Mosaic */,
 				1D3F0392A4F3065F091B4AB5 /* Player */,
 				2455B134C8A38AFFB8AC3EBB /* Pulse */,
 				A1D38E64344122D091BF9F0C /* Soloist */,
@@ -183,6 +171,18 @@
 				733F634169C0806ACF1379DC /* WebAPI.swift */,
 			);
 			path = Catalog;
+			sourceTree = "<group>";
+		};
+		E1DBEB4332B87AE926F7B709 /* Mosaic */ = {
+			isa = PBXGroup;
+			children = (
+				BE2F8FC16DE2EC165F8AE091 /* Accent.swift */,
+				4E8C5423C0BD9F4B464061D2 /* Mosaic.metal */,
+				9B8712B2ADE11A8F64BC4C85 /* MosaicPipelines.swift */,
+				BF5B38A6BDE8B1346060E8AA /* MosaicRenderer.swift */,
+				7F1F657BF6C9756D05C8D0B8 /* MosaicView.swift */,
+			);
+			path = Mosaic;
 			sourceTree = "<group>";
 		};
 		E2FBFBA447849594F82D2524 /* Products */ = {
@@ -291,18 +291,18 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				89AE8BFFD05DB1EC679878E8 /* Accent.swift in Sources */,
+				ECFFD7BDC3A99EBF459D4760 /* Accent.swift in Sources */,
 				60FCE95AB16FD4CB527716FF /* AppModel.swift in Sources */,
 				83BCE0D761AEC0601AC1C269 /* CatalogModels.swift in Sources */,
 				88DB867031FFC5E9BFE3F8D5 /* CollectionView.swift in Sources */,
 				7A826B1D2B4EFAB428708F57 /* FilePulse.swift in Sources */,
 				E182E83350E341751A6621CC /* Keychain.swift in Sources */,
-				4E3550BEB47FBA7D3C0D8DF9 /* Lacquer.metal in Sources */,
-				0D6527D0A34F6CCD178BCFD0 /* LacquerPipelines.swift in Sources */,
-				478C5712C2AFF33021B787AF /* LacquerRenderer.swift in Sources */,
-				48F6F860A640E5DED79D4B98 /* LacquerView.swift in Sources */,
 				05E5CC57AD6B2353FF5E2DEB /* LoopbackRedirect.swift in Sources */,
 				9A3A213A51660097D35D296C /* LyrebirdApp.swift in Sources */,
+				DC18EF60BDC1135498ECBFEC /* Mosaic.metal in Sources */,
+				2091BAC2C5EFDA221CE2317F /* MosaicPipelines.swift in Sources */,
+				CF3B5D1BC9A0AA46206F8EA4 /* MosaicRenderer.swift in Sources */,
+				BA752775EF43FABEDBA9E75A /* MosaicView.swift in Sources */,
 				083B41823A7D525E5EA3DFA5 /* Motion.swift in Sources */,
 				C7ADF172B100BBD8618FCDA6 /* NowPlayingBridge.swift in Sources */,
 				D0DC1178C1C5C49239CBD1C4 /* PKCE.swift in Sources */,

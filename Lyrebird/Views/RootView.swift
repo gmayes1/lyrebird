@@ -46,7 +46,7 @@ struct RootView: View {
     var body: some View {
         #if DEBUG
         if let path = ProcessInfo.processInfo.environment["LYREBIRD_SLEEVE_PREVIEW"] {
-            LacquerView(artwork: URL(filePath: path), isPlaying: ProcessInfo.processInfo.environment["LYREBIRD_SLEEVE_PAUSED"] == nil, pulse: model.pulse)
+            MosaicView(artwork: URL(filePath: path), isPlaying: ProcessInfo.processInfo.environment["LYREBIRD_SLEEVE_PAUSED"] == nil, pulse: model.pulse)
                 .ignoresSafeArea()
                 .task {
                     guard let file = ProcessInfo.processInfo.environment["LYREBIRD_PULSE_FILE"] else { return }
@@ -140,7 +140,7 @@ struct RootView: View {
         .asyncImageURLSession(ArtworkCache.session)
         .frame(minWidth: minimumWidth, minHeight: 560)
         .background {
-            LacquerView(artwork: cover, isPlaying: model.player.isPlaying && movingSleeve, pulse: beatSync ? model.pulse : nil)
+            MosaicView(artwork: cover, isPlaying: model.player.isPlaying && movingSleeve, pulse: beatSync ? model.pulse : nil)
                 .ignoresSafeArea()
         }
         .containerBackground(.clear, for: .window)

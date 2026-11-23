@@ -1,10 +1,10 @@
 #include <metal_stdlib>
 using namespace metal;
 
-constant int lacquerOctaves [[function_constant(0)]];
-constant bool lacquerSheen [[function_constant(1)]];
+constant int mosaicOctaves [[function_constant(0)]];
+constant bool mosaicSheen [[function_constant(1)]];
 
-struct LacquerUniforms {
+struct MosaicUniforms {
     float2 resolution;
     float time;
     float blend;
@@ -16,21 +16,21 @@ struct LacquerUniforms {
     float pad0;
 };
 
-struct LacquerVertex {
+struct MosaicVertex {
     float4 position [[position]];
     float2 uv;
 };
 
-vertex LacquerVertex lacquerVertex(uint vertexID [[vertex_id]]) {
+vertex MosaicVertex mosaicVertex(uint vertexID [[vertex_id]]) {
     float2 corner = float2((vertexID << 1) & 2, vertexID & 2);
-    LacquerVertex out;
+    MosaicVertex out;
     out.position = float4(corner * 2.0 - 1.0, 0.0, 1.0);
     out.uv = float2(corner.x, 1.0 - corner.y);
     return out;
 }
 
 static float2 drift(float2 p, float t, float depth) {
-    for (int i = 0; i < lacquerOctaves; i++) {
+    for (int i = 0; i < mosaicOctaves; i++) {
         float f = float(i);
         float2 swirl = sin(p.yx * (1.35 + 0.55 * f) + t * (0.13 + 0.05 * f) + float2(1.7 * f, 2.9 * f + 0.6));
         p += swirl * (0.42 * depth / (1.0 + f));
@@ -57,8 +57,8 @@ static float3 pool(texture2d<float> art, sampler s, float2 uv) {
     return sum;
 }
 
-fragment float4 lacquerFragment(LacquerVertex in [[stage_in]],
-                                constant LacquerUniforms &uniforms [[buffer(0)]],
+fragment float4 mosaicFragment(MosaicVertex in [[stage_in]],
+                                constant MosaicUniforms &uniforms [[buffer(0)]],
                                 texture2d<float> current [[texture(0)]],
                                 texture2d<float> previous [[texture(1)]],
                                 sampler artSampler [[sampler(0)]]) {
@@ -78,7 +78,7 @@ fragment float4 lacquerFragment(LacquerVertex in [[stage_in]],
     float luminance = dot(color, float3(0.2126, 0.7152, 0.0722));
     color = max(mix(float3(luminance), color, 1.18), 0.0);
 
-    if (lacquerSheen) {
+    if (mosaicSheen) {
         float2 ridge = drift(pushed * 2.3 + 4.0, uniforms.time * 1.4, depth);
         float sheen = pow(saturate(0.5 + 0.5 * sin(ridge.x * 2.2 + ridge.y * 1.4)), 9.0 - 3.0 * uniforms.treble);
         float glint = 1.0 + 1.4 * uniforms.treble + 0.8 * uniforms.pulse;
