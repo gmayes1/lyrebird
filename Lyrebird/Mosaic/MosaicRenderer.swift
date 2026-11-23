@@ -15,11 +15,13 @@ nonisolated struct MosaicUniforms {
     var pulse: Float = 0
     var bass: Float = 0
     var treble: Float = 0
+    var age: Float = 10
+    var tile: Float = 16
     var pad0: Float = 0
 }
 
 nonisolated struct Swatch: Sendable {
-    static let side = 64
+    static let side = 128
 
     var pixels: [UInt8]
 
@@ -85,6 +87,7 @@ final class MosaicRenderer {
     var dim: Float = 0.8
     var quality = MosaicQuality.full
     var levels = PulseLevels.rest
+    var tile: Float = 16
 
     var isTransitioning: Bool { blend < 1 }
 
@@ -237,7 +240,9 @@ final class MosaicRenderer {
             headroom: output == .extended ? max(1, headroom) : 1,
             pulse: levels.pulse,
             bass: levels.bass,
-            treble: levels.treble
+            treble: levels.treble,
+            age: levels.age,
+            tile: tile
         )
         uniforms.contents().advanced(by: slot * stride).copyMemory(from: &values, byteCount: stride)
 

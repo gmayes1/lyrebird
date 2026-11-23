@@ -7,21 +7,15 @@ enum MosaicQuality: CaseIterable {
     case full
     case light
 
-    var octaves: Int32 {
-        switch self {
-        case .full: 4
-        case .light: 2
-        }
-    }
-
-    var sheen: Bool { self == .full }
+    var glint: Bool { self == .full }
+    var bevel: Bool { self == .full }
 
     var constants: MTLFunctionConstantValues {
         let values = MTLFunctionConstantValues()
-        var octaves = octaves
-        var sheen = sheen
-        values.setConstantValue(&octaves, type: .int, index: 0)
-        values.setConstantValue(&sheen, type: .bool, index: 1)
+        var glint = glint
+        var bevel = bevel
+        values.setConstantValue(&glint, type: .bool, index: 0)
+        values.setConstantValue(&bevel, type: .bool, index: 1)
         return values
     }
 }

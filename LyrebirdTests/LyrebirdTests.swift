@@ -336,7 +336,7 @@ import Testing
 
     @Test func `the full and light shaders really are different programs`() throws {
         let renderer = try #require(MosaicRenderer(archiveDirectory: nil))
-        renderer.show(Self.swatch { x, y in (UInt8(x * 4), UInt8(y * 4), 60) })
+        renderer.show(Self.swatch { x, y in (UInt8(x * 2), UInt8(y * 2), 60) })
         renderer.advance(by: 2, flowing: false)
         var means: [SIMD3<Double>] = []
         for quality in MosaicQuality.allCases {
@@ -363,21 +363,25 @@ import Testing
         #expect(mean.z > mean.x * 2, "mean \(mean)")
     }
 
-    @Test func `a beat brightens the mosaic and silence leaves it as before`() throws {
+    @Test func `a beat sends a bright ring outward and silence leaves the mosaic as it was`() throws {
         let renderer = try #require(MosaicRenderer(archiveDirectory: nil))
-        renderer.show(Self.swatch { x, y in (UInt8(80 + x), UInt8(40 + y), 120) })
+        renderer.show(Self.swatch { x, y in (UInt8(80 + x / 2), UInt8(40 + y / 2), 120) })
         renderer.advance(by: 2, flowing: false)
         let texture = try Self.target(renderer, .standard)
         #expect(renderer.render(into: texture))
-        let rest = Self.meanRGB(texture, .standard)
-        renderer.levels = PulseLevels(pulse: 1, bass: 1, treble: 1, flow: 1)
+        let rest = Self.meanRGB(texture, .standard).sum()
+        renderer.levels = PulseLevels(pulse: 1, bass: 0, treble: 0, age: 0.02, flow: 1)
         #expect(renderer.render(into: texture))
-        let beat = Self.meanRGB(texture, .standard)
+        let early = Self.meanRGB(texture, .standard).sum()
+        renderer.levels = PulseLevels(pulse: 1, bass: 0, treble: 0, age: 2.8, flow: 1)
+        #expect(renderer.render(into: texture))
+        let late = Self.meanRGB(texture, .standard).sum()
         renderer.levels = .rest
         #expect(renderer.render(into: texture))
-        let after = Self.meanRGB(texture, .standard)
-        #expect(beat.x + beat.y + beat.z > (rest.x + rest.y + rest.z) * 1.08, "rest \(rest) beat \(beat)")
-        #expect(abs((after - rest).sum()) < 0.02, "rest \(rest) after \(after)")
+        let after = Self.meanRGB(texture, .standard).sum()
+        #expect(early > rest * 1.03, "rest \(rest) early \(early)")
+        #expect(late < early, "early \(early) late \(late)")
+        #expect(abs(after - rest) < 0.005, "rest \(rest) after \(after)")
     }
 
     @Test func `pipelines are written to an archive once and read back from it next time`() throws {
@@ -569,6 +573,8 @@ import Testing
         let renderer = try #require(MosaicRenderer(archiveDirectory: nil))
         renderer.show(try #require(Swatch.decode(try Data(contentsOf: cover))))
         renderer.advance(by: 2, flowing: false)
+        renderer.tile = 26
+        let second = ProcessInfo.processInfo.environment["LYREBIRD_PULSE_COVER2"].flatMap { try? Data(contentsOf: URL(filePath: $0)) }.flatMap(Swatch.decode)
 
         let width = 1280, height = 800
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm_srgb, width: width, height: height, mipmapped: false)
@@ -595,6 +601,7 @@ import Testing
         var phaseErrors: [Double] = []
         for index in 0 ..< Int(seconds * fps) {
             let time = Double(index) / fps
+            if index == Int(9 * fps), let second { renderer.show(second) }
             let target = min(samples.count, Int(time * rate))
             samples.withUnsafeBufferPointer { all in
                 while fed < target {

@@ -24,10 +24,13 @@ nonisolated struct PulseReading: Sendable, Equatable {
     func levels(at time: Double) -> PulseLevels {
         guard hasSignal else { return .rest }
         var pulse: Float = 0
+        var age = PulseLevels.rest.age
         if let beat = beat(atOrBefore: time) {
             pulse = Self.envelope(time - beat) * min(1, 0.35 + confidence)
+            age = Float(time - beat)
         } else if time - lastOnset >= 0, time - lastOnset < 2 {
             pulse = Self.envelope(time - lastOnset) * onsetStrength * 0.8
+            age = Float(time - lastOnset)
         }
         var flow: Float = 1
         if let bpm, confidence >= PulseAnalyzer.trustedConfidence {
@@ -37,6 +40,7 @@ nonisolated struct PulseReading: Sendable, Equatable {
             pulse: min(1, pulse),
             bass: bass,
             treble: treble,
+            age: age,
             flow: flow * (0.8 + 0.45 * (bass + mid) * 0.5)
         )
     }
@@ -52,6 +56,7 @@ nonisolated struct PulseLevels: Sendable, Equatable {
     var pulse: Float = 0
     var bass: Float = 0
     var treble: Float = 0
+    var age: Float = 10
     var flow: Float = 1
 
     static let rest = PulseLevels()

@@ -23,6 +23,7 @@ struct MosaicView: NSViewRepresentable {
 }
 
 final class MosaicSurface: NSView, @MainActor CAMetalDisplayLinkDelegate {
+    static let tilePoints: CGFloat = 26
     private let renderer = MosaicRenderer()
     private let metalLayer = CAMetalLayer()
     private var link: CAMetalDisplayLink?
@@ -182,11 +183,12 @@ final class MosaicSurface: NSView, @MainActor CAMetalDisplayLinkDelegate {
     }
 
     private func resizeDrawable() {
-        let scale = min(window?.backingScaleFactor ?? 2, 2) * 0.5
+        let scale = min(window?.backingScaleFactor ?? 2, 2)
         let size = CGSize(width: max(1, bounds.width * scale), height: max(1, bounds.height * scale))
         guard size != metalLayer.drawableSize else { return }
         metalLayer.drawableSize = size
         metalLayer.contentsScale = scale
+        renderer?.tile = Float(Self.tilePoints * scale)
         pendingFrames = max(pendingFrames, 2)
         refreshPacing()
     }
