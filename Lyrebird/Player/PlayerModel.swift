@@ -14,6 +14,7 @@ final class PlayerModel {
     private(set) var actions: Set<String> = []
     private(set) var previous: [QueueEntry] = []
     private(set) var upcoming: [QueueEntry] = []
+    private(set) var upNext: [QueueEntry] = []
     private(set) var lastFailure: String?
     private(set) var seeks = 0
 
@@ -63,6 +64,7 @@ final class PlayerModel {
         case let .queue(before, after):
             previous = QueueEntry.unique(before)
             upcoming = QueueEntry.unique(after)
+            upNext = Array(upcoming.filter { !$0.item.name.isEmpty }.prefix(30))
         case .accepted:
             lastFailure = nil
         case let .failure(message):
@@ -85,6 +87,7 @@ final class PlayerModel {
         anchor = nil
         previous = []
         upcoming = []
+        upNext = []
         actions = []
     }
 
@@ -117,6 +120,11 @@ final class PlayerModel {
         )
         seeks += 1
         transport?(.seek(to: target))
+    }
+
+    var volumeLevel: Double {
+        get { Double(volume) }
+        set { setVolume(Int(newValue.rounded())) }
     }
 
     func setVolume(_ percent: Int) {

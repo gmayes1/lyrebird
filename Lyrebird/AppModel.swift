@@ -18,6 +18,7 @@ struct Collection: Hashable {
     var tracks: [Track]
     var entries: [TrackEntry]
     var isListable: Bool
+    var totalMs: Int
 
     init(title: String, subtitle: String, uri: String?, artwork: URL?, tracks: [Track], isListable: Bool = true) {
         self.title = title
@@ -27,7 +28,10 @@ struct Collection: Hashable {
         self.tracks = tracks
         self.entries = TrackEntry.entries(for: tracks)
         self.isListable = isListable
+        self.totalMs = tracks.reduce(0) { $0 + $1.durationMs }
     }
+
+    var isAlbum: Bool { uri?.hasPrefix("spotify:album:") == true }
 }
 
 @Observable
@@ -399,7 +403,7 @@ final class AppModel {
     private func soloistDevice() async throws -> String {
         if let deviceID { return deviceID }
         let devices = try await api.devices()
-        guard let id = devices.first(where: { $0.name == SoloistEngine.deviceName })?.id else {
+        guard let id = devices.first(where: { $0.name == SoloistEngine.deviceName })?.deviceID else {
             throw WebAPI.Failure.status(404, "Lyrebird's player is not in your device list yet")
         }
         deviceID = id
@@ -680,7 +684,7 @@ final class AppModel {
                 if (lhs.name == SoloistEngine.deviceName) != (rhs.name == SoloistEngine.deviceName) { return lhs.name == SoloistEngine.deviceName }
                 return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
             }
-            if let id = found.first(where: { $0.name == SoloistEngine.deviceName })?.id { deviceID = id }
+            if let id = found.first(where: { $0.name == SoloistEngine.deviceName })?.deviceID { deviceID = id }
             playingElsewhere = found.first { $0.isActive == true && $0.name != SoloistEngine.deviceName }
             lastFailure = nil
         } catch {
@@ -689,11 +693,11 @@ final class AppModel {
     }
 
     func transfer(to device: ConnectDevice) async {
-        guard let id = device.id else { return }
+        guard let id = device.deviceID else { return }
         do {
             try await api.transfer(to: id, play: player.isPlaying || playingElsewhere != nil)
             playingElsewhere = device.name == SoloistEngine.deviceName ? nil : device
-            for index in devices.indices { devices[index].isActive = devices[index].id == id }
+            for index in devices.indices { devices[index].isActive = devices[index].deviceID == id }
             lastFailure = nil
         } catch {
             lastFailure = error.localizedDescription

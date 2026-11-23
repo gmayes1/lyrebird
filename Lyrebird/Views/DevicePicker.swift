@@ -47,7 +47,7 @@ struct DeviceMenu: View {
                     .padding(.horizontal, 10)
             }
 
-            ForEach(model.devices, id: \.self) { device in
+            ForEach(model.devices) { device in
                 DeviceRow(device: device)
             }
         }
@@ -94,7 +94,7 @@ struct DeviceRow: View {
             .glassEffect(hovering ? .regular.interactive() : .identity, in: .rect(cornerRadius: 10))
         }
         .buttonStyle(.plain)
-        .disabled(device.id == nil || device.isRestricted == true)
+        .disabled(device.deviceID == nil || device.isRestricted == true)
         .onHover { hovering = $0 }
         .animation(Motion.hover, value: hovering)
     }
@@ -104,22 +104,34 @@ struct ElsewhereBanner: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        if let device = model.playingElsewhere {
-            HStack(spacing: 10) {
-                Image(systemName: device.symbol)
-                    .foregroundStyle(.tint)
-                Text("Playing on \(device.name)")
-                    .font(.callout.weight(.medium))
-                    .lineLimit(1)
-                Button("Play Here") { Task { await model.playHere() } }
-                    .buttonStyle(.glassProminent)
-                    .controlSize(.small)
+        VStack {
+            if let device = model.playingElsewhere {
+                ElsewhereCapsule(device: device)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-            .padding(.leading, 14)
-            .padding(.trailing, 6)
-            .padding(.vertical, 6)
-            .glassEffect(.regular.interactive(), in: .capsule)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
         }
+        .animation(Motion.swap, value: model.playingElsewhere?.name)
+    }
+}
+
+struct ElsewhereCapsule: View {
+    @Environment(AppModel.self) private var model
+    var device: ConnectDevice
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: device.symbol)
+                .foregroundStyle(.tint)
+            Text("Playing on \(device.name)")
+                .font(.callout.weight(.medium))
+                .lineLimit(1)
+            Button("Play Here") { Task { await model.playHere() } }
+                .buttonStyle(.glassProminent)
+                .controlSize(.small)
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, 6)
+        .padding(.vertical, 6)
+        .glassEffect(.regular.interactive(), in: .capsule)
     }
 }

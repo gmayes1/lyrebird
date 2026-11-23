@@ -136,12 +136,19 @@ nonisolated struct SearchResults: Codable, Sendable, Hashable {
     }
 }
 
-nonisolated struct ConnectDevice: Decodable, Sendable, Hashable {
-    var id: String?
+nonisolated struct ConnectDevice: Decodable, Sendable, Hashable, Identifiable {
+    var deviceID: String?
     var name: String
     var isActive: Bool?
     var type: String?
     var isRestricted: Bool?
+
+    var id: String { deviceID ?? "name:\(name)" }
+
+    private enum CodingKeys: String, CodingKey {
+        case deviceID = "id"
+        case name, isActive, type, isRestricted
+    }
 
     var symbol: String {
         switch type?.lowercased() {

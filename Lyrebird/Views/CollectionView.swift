@@ -31,8 +31,11 @@ struct CollectionView: View {
     var body: some View {
         Group {
             if let collection {
+                let playing = model.player.item?.uri
+                let isPlaying = model.player.isPlaying
+                let liked = model.likedURIs
                 List(selection: $selection) {
-                    header(collection)
+                    CollectionHeader(collection: collection, symbol: source == .shelf(.liked) ? "heart.fill" : "music.note")
                         .listRowSeparator(.hidden)
                         .reveal(0, shown: revealed)
                     if !collection.isListable {
@@ -43,10 +46,14 @@ struct CollectionView: View {
                             .listRowSeparator(.hidden)
                     }
                     if let playlist, model.canReorder(playlist) {
-                        ForEach(collection.entries) { entry in row(entry, in: collection) }
-                            .reorderable()
+                        ForEach(collection.entries) { entry in
+                            row(entry, in: collection, playing: playing, isPlaying: isPlaying, liked: liked)
+                        }
+                        .reorderable()
                     } else {
-                        ForEach(collection.entries) { entry in row(entry, in: collection) }
+                        ForEach(collection.entries) { entry in
+                            row(entry, in: collection, playing: playing, isPlaying: isPlaying, liked: liked)
+                        }
                     }
                 }
                 .listStyle(.inset)
@@ -65,14 +72,14 @@ struct CollectionView: View {
                     let chosen = Self.tracks(ids, in: collection)
                     if let first = chosen.first {
                         Button("Play") { model.play(first, in: collection) }
-                        Button(chosen.count == 1 ? "Add to Queue" : "Add \(chosen.count) to Queue") {
+                        Button("Add ^[\(chosen.count) song](inflect: true) to Queue") {
                             chosen.forEach { model.player.enqueue(uri: $0.uri) }
                         }
                         Divider()
                         TrackMenu(tracks: chosen)
                         if let playlist, model.canEdit(playlist) {
                             Divider()
-                            Button(chosen.count == 1 ? "Remove from This Playlist" : "Remove \(chosen.count) from This Playlist", role: .destructive) {
+                            Button("Remove ^[\(chosen.count) song](inflect: true) from This Playlist", role: .destructive) {
                                 let entries = collection.entries.filter { ids.contains($0.id) }
                                 Task { await model.remove(entries, from: playlist) }
                             }
@@ -111,15 +118,34 @@ struct CollectionView: View {
         }
     }
 
-    private func row(_ entry: TrackEntry, in collection: Collection) -> some View {
-        TrackRow(number: entry.number, track: entry.track, showsAlbum: collection.uri?.contains(":album:") != true)
-            .listRowSeparator(.hidden)
-            .reveal(entry.number, shown: revealed)
+    private func row(_ entry: TrackEntry, in collection: Collection, playing: String?, isPlaying: Bool, liked: Set<String>) -> some View {
+        let isCurrent = entry.track.uri == playing
+        return TrackRow(
+            number: entry.number,
+            track: entry.track,
+            showsAlbum: !collection.isAlbum,
+            isCurrent: isCurrent,
+            isPlaying: isCurrent && isPlaying,
+            isLiked: liked.contains(entry.track.uri)
+        )
+        .listRowSeparator(.hidden)
+        .reveal(entry.number, shown: revealed)
     }
 
-    private func header(_ collection: Collection) -> some View {
+    static func tracks(_ ids: Set<TrackEntry.ID>, in collection: Collection) -> [Track] {
+        collection.entries.filter { ids.contains($0.id) }.map(\.track)
+    }
+
+}
+
+struct CollectionHeader: View {
+    @Environment(AppModel.self) private var model
+    var collection: Collection
+    var symbol: String
+
+    var body: some View {
         HStack(alignment: .bottom, spacing: 14) {
-            ArtworkView(url: collection.artwork, side: 96, symbol: source == .shelf(.liked) ? "heart.fill" : "music.note")
+            ArtworkView(url: collection.artwork, side: 96, symbol: symbol)
             VStack(alignment: .leading, spacing: 3) {
                 Text(collection.title)
                     .font(.system(.title, design: .serif, weight: .semibold))
@@ -129,7 +155,7 @@ struct CollectionView: View {
                         Text(collection.subtitle)
                     }
                     if collection.isListable {
-                        Text("\(collection.tracks.count) tracks · \(Self.length(of: collection.tracks))")
+                        Text("^[\(collection.tracks.count) track](inflect: true) · \(Duration.milliseconds(collection.totalMs), format: .units(allowed: [.hours, .minutes], width: .abbreviated))")
                             .foregroundStyle(.tertiary)
                     }
                 }
@@ -146,29 +172,18 @@ struct CollectionView: View {
         .padding(.top, 4)
         .padding(.bottom, 8)
     }
-
-    static func tracks(_ ids: Set<TrackEntry.ID>, in collection: Collection) -> [Track] {
-        collection.entries.filter { ids.contains($0.id) }.map(\.track)
-    }
-
-    static func length(of tracks: [Track]) -> String {
-        let seconds = tracks.reduce(0) { $0 + $1.durationMs } / 1000
-        return Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
-    }
 }
 
 struct TrackRow: View {
-    @Environment(AppModel.self) private var model
     @Environment(\.backgroundProminence) private var prominence
     @Environment(\.accessibilityReduceMotion) private var reduce
     var number: Int
     var track: Track
     var showsAlbum = true
+    var isCurrent: Bool
+    var isPlaying: Bool
+    var isLiked: Bool
     @State private var hovering = false
-
-    private var isCurrent: Bool {
-        model.player.item?.uri == track.uri
-    }
 
     private var highlight: AnyShapeStyle {
         isCurrent && prominence != .increased ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary)
@@ -178,8 +193,8 @@ struct TrackRow: View {
         HStack(spacing: 10) {
             ZStack(alignment: .trailing) {
                 if isCurrent {
-                    Image(systemName: model.player.isPlaying ? "waveform" : "pause.fill")
-                        .symbolEffect(.variableColor.iterative, isActive: model.player.isPlaying && !reduce)
+                    Image(systemName: isPlaying ? "waveform" : "pause.fill")
+                        .symbolEffect(.variableColor.iterative, isActive: isPlaying && !reduce)
                         .contentTransition(.symbolEffect(.replace))
                         .foregroundStyle(highlight)
                         .transition(reduce ? .opacity : .scale(scale: 0.6).combined(with: .opacity))
@@ -203,8 +218,8 @@ struct TrackRow: View {
                     .foregroundStyle(.tertiary)
                     .frame(maxWidth: 240, alignment: .leading)
             }
-            LikeButton(track: track)
-                .opacity(model.isLiked(track.uri) || hovering ? 1 : 0)
+            LikeButton(track: track, liked: isLiked)
+                .opacity(isLiked || hovering ? 1 : 0)
             Text(Duration.milliseconds(track.durationMs), format: .time(pattern: .minuteSecond))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
@@ -304,13 +319,22 @@ struct SearchView: View {
     var body: some View {
         let results = model.results
         let tracks = results.tracks?.items ?? []
+        let playing = model.player.item?.uri
+        let isPlaying = model.player.isPlaying
+        let liked = model.likedURIs
         List(selection: $selection) {
             if !tracks.isEmpty {
                 Section("Songs") {
                     ForEach(tracks.enumerated(), id: \.element.id) { index, track in
-                        TrackRow(number: index + 1, track: track)
-                            .listRowSeparator(.hidden)
-                            .listSectionSeparator(.hidden)
+                        TrackRow(
+                            number: index + 1,
+                            track: track,
+                            isCurrent: track.uri == playing,
+                            isPlaying: track.uri == playing && isPlaying,
+                            isLiked: liked.contains(track.uri)
+                        )
+                        .listRowSeparator(.hidden)
+                        .listSectionSeparator(.hidden)
                     }
                 }
             }
@@ -359,7 +383,7 @@ struct SearchView: View {
             let chosen = tracks.filter { ids.contains($0.id) }
             if let first = chosen.first {
                 Button("Play") { model.play(first, in: nil) }
-                Button(chosen.count == 1 ? "Add to Queue" : "Add \(chosen.count) to Queue") {
+                Button("Add ^[\(chosen.count) song](inflect: true) to Queue") {
                     chosen.forEach { model.player.enqueue(uri: $0.uri) }
                 }
                 Divider()

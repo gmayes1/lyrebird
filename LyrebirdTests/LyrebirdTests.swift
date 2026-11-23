@@ -776,6 +776,7 @@ import Testing
         let devices = try WebAPI.decode(DeviceList.self, from: Data(json.utf8)).devices
         #expect(devices.map(\.symbol) == ["hifispeaker", "iphone", "speaker.wave.2"])
         #expect(devices[0].isActive == true)
-        #expect(devices[2].id == nil && devices[2].isRestricted == true)
+        #expect(devices[2].deviceID == nil && devices[2].isRestricted == true)
+        #expect(Set(devices.map(\.id)).count == 3)
     }
 }

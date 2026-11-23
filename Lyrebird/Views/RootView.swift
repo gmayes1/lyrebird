@@ -5,18 +5,12 @@ struct RootView: View {
     @State private var shelf: Shelf? = .liked
     @State private var showsSleeve = true
     @State private var showsSidebar = true
-    @State private var accent: Accent?
+    @State private var layout = LayoutMetrics()
 
     private static let sidebarWidth: CGFloat = 220
     private static let gap: CGFloat = 10
     private static let sleeveWidth: CGFloat = 288
     private static let mainMinWidth: CGFloat = 600
-
-    @State private var mainWidth: CGFloat = 700
-
-    private var searchWidth: CGFloat {
-        min(560, max(260, mainWidth - 48))
-    }
 
     private var searchOffset: CGFloat {
         ((showsSidebar ? Self.sidebarWidth + Self.gap : 0) - (showsSleeve ? Self.sleeveWidth + Self.gap : 0)) / 2
@@ -25,16 +19,9 @@ struct RootView: View {
     private var minimumWidth: CGFloat {
         Self.mainMinWidth + Self.gap * 2 + (showsSidebar ? Self.sidebarWidth + Self.gap : 0) + (showsSleeve ? Self.sleeveWidth + Self.gap : 0)
     }
-    @AppStorage("movingSleeve") private var movingSleeve = true
-    @AppStorage("beatSync") private var beatSync = true
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #if DEBUG
     @State private var filePulse: FilePulse?
     #endif
-
-    private var wantsPulse: Bool {
-        beatSync && movingSleeve && !reduceMotion && model.player.isPlaying && model.engine.phase == .ready
-    }
 
     private var needsSetup: Bool {
         switch model.engine.phase {
@@ -81,11 +68,10 @@ struct RootView: View {
 
     private var browser: some View {
         @Bindable var model = model
-        let cover = model.player.item?.cover(preferring: ["default", "large", "small"])
         return GlassEffectContainer(spacing: 0) {
         HStack(spacing: Self.gap) {
             if showsSidebar {
-                Sidebar(shelf: $shelf, accent: accent?.color)
+                Sidebar(shelf: $shelf)
                     .padding(.vertical, 8)
                     .frame(width: Self.sidebarWidth)
                     .glassEffect(.regular, in: .rect(cornerRadius: 26))
@@ -110,7 +96,7 @@ struct RootView: View {
             }
             .scrollEdgeEffectStyle(.soft, for: .all)
             .frame(minWidth: Self.mainMinWidth, maxWidth: .infinity, maxHeight: .infinity)
-            .onGeometryChange(for: CGFloat.self, of: \.size.width) { mainWidth = $0 }
+            .onGeometryChange(for: CGFloat.self, of: \.size.width) { layout.mainWidth = $0 }
             if showsSleeve {
                 SleeveView()
                     .frame(width: Self.sleeveWidth)
@@ -123,7 +109,6 @@ struct RootView: View {
         }
         .padding([.horizontal, .bottom], Self.gap)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .environment(\.accent, accent?.color)
         .animation(.smooth(duration: 0.3), value: showsSidebar)
         .animation(.smooth(duration: 0.3), value: showsSleeve)
         .toolbar {
@@ -132,8 +117,7 @@ struct RootView: View {
                     .help("Show or hide the sidebar")
             }
             ToolbarItem(placement: .principal) {
-                SearchField(shelf: $shelf)
-                    .frame(width: searchWidth)
+                SearchField(shelf: $shelf, layout: layout)
                     .offset(x: searchOffset)
                     .animation(.smooth(duration: 0.3), value: searchOffset)
             }
@@ -149,39 +133,85 @@ struct RootView: View {
             model.player.toggle()
             return .handled
         }
-        .onChange(of: model.query) { _, text in
-            if !text.isEmpty { shelf = .search }
-        }
         .onChange(of: shelf) { model.path = NavigationPath() }
-        .task(id: model.query) { await model.search() }
+        .modifier(SearchSync(shelf: $shelf))
         .asyncImageURLSession(ArtworkCache.session)
         .modifier(PlaylistPrompts())
         .frame(minWidth: minimumWidth, minHeight: 560)
-        .background {
-            MosaicView(artwork: cover, isPlaying: model.player.isPlaying && movingSleeve, pulse: beatSync ? model.pulse : nil)
-                .ignoresSafeArea()
-        }
+        .modifier(CoverStyle())
         .containerBackground(.clear, for: .window)
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .preferredColorScheme(.dark)
-        .tint(accent?.color)
-        .animation(.easeInOut(duration: 1.2), value: accent)
-        .onChange(of: wantsPulse, initial: true) { _, wanted in model.listen(wanted) }
-        .onChange(of: model.player.item?.uri) { model.restartPulse() }
-        .onChange(of: model.player.seeks) { model.restartPulse() }
-        .task(id: cover) {
-            guard let cover else { return }
-            let swatch = await Swatch.load(cover)
-            guard !Task.isCancelled else { return }
-            accent = swatch.flatMap(Accent.init)
-        }
+        .modifier(PulseSync())
+    }
+}
+
+@Observable
+final class LayoutMetrics {
+    var mainWidth: CGFloat = 700
+
+    var searchWidth: CGFloat {
+        min(560, max(260, mainWidth - 48))
+    }
+}
+
+struct CoverStyle: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @AppStorage("movingSleeve") private var movingSleeve = true
+    @AppStorage("beatSync") private var beatSync = true
+    @State private var accent: Accent?
+
+    func body(content: Content) -> some View {
+        let cover = model.player.item?.cover(preferring: ["default", "large", "small"])
+        content
+            .environment(\.accent, accent?.color)
+            .tint(accent?.color)
+            .animation(.easeInOut(duration: 1.2), value: accent)
+            .background {
+                MosaicView(artwork: cover, isPlaying: model.player.isPlaying && movingSleeve, pulse: beatSync ? model.pulse : nil)
+                    .ignoresSafeArea()
+            }
+            .task(id: cover) {
+                guard let cover else { return }
+                let swatch = await Swatch.load(cover)
+                guard !Task.isCancelled else { return }
+                accent = swatch.flatMap(Accent.init)
+            }
+    }
+}
+
+struct PulseSync: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("movingSleeve") private var movingSleeve = true
+    @AppStorage("beatSync") private var beatSync = true
+
+    func body(content: Content) -> some View {
+        let wanted = beatSync && movingSleeve && !reduceMotion && model.player.isPlaying && model.engine.phase == .ready
+        content
+            .onChange(of: wanted, initial: true) { _, wanted in model.listen(wanted) }
+            .onChange(of: model.player.item?.uri) { model.restartPulse() }
+            .onChange(of: model.player.seeks) { model.restartPulse() }
+    }
+}
+
+struct SearchSync: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Binding var shelf: Shelf?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: model.query) { _, text in
+                if !text.isEmpty { shelf = .search }
+            }
+            .task(id: model.query) { await model.search() }
     }
 }
 
 struct Sidebar: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accent) private var accent
     @Binding var shelf: Shelf?
-    var accent: Color?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -270,6 +300,7 @@ struct SearchField: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accent) private var accent
     @Binding var shelf: Shelf?
+    var layout: LayoutMetrics
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -290,7 +321,7 @@ struct SearchField: View {
             }
         }
         .padding(.horizontal, 14)
-        .frame(height: 34)
+        .frame(width: layout.searchWidth, height: 34)
         .glassEffect(.regular.tint(focused ? accent?.opacity(0.25) : nil).interactive(), in: .capsule)
         .overlay {
             Capsule().strokeBorder(.tint.opacity(focused ? 0.6 : 0), lineWidth: 1)

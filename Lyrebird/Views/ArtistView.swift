@@ -2,7 +2,6 @@ import SwiftUI
 
 struct ArtistView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduce
     var link: ArtistLink
     @State private var isLoading = true
     @State private var revealed = false
@@ -16,31 +15,21 @@ struct ArtistView: View {
             if let page {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 22) {
-                        header(page)
+                        ArtistHeader(page: page, link: link)
                             .reveal(0, shown: revealed)
                         if !page.popular.isEmpty {
-                            section("Popular", index: 1) {
-                                VStack(spacing: 0) {
-                                    ForEach(page.popular.enumerated(), id: \.element.id) { index, track in
-                                        Button {
-                                            model.play(track, in: Collection(title: page.artist.name, subtitle: "", uri: nil, artwork: nil, tracks: page.popular))
-                                        } label: {
-                                            TrackRow(number: index + 1, track: track)
-                                                .padding(.horizontal, 10)
-                                                .frame(height: 30)
-                                                .contentShape(.rect)
-                                        }
-                                        .buttonStyle(.plain)
-                                        .contextMenu { TrackMenu(tracks: [track]) }
-                                    }
-                                }
+                            ArtistSection(title: "Popular") {
+                                PopularList(artist: page.artist.name, tracks: page.popular)
                             }
+                            .reveal(1, shown: revealed)
                         }
                         if !page.albums.isEmpty {
-                            section("Albums", index: 2) { shelf(page.albums) }
+                            ArtistSection(title: "Albums") { AlbumShelf(albums: page.albums) }
+                                .reveal(2, shown: revealed)
                         }
                         if !page.singles.isEmpty {
-                            section("Singles and EPs", index: 3) { shelf(page.singles) }
+                            ArtistSection(title: "Singles and EPs") { AlbumShelf(albums: page.singles) }
+                                .reveal(3, shown: revealed)
                         }
                     }
                     .padding(.horizontal, 22)
@@ -71,8 +60,14 @@ struct ArtistView: View {
             isLoading = false
         }
     }
+}
 
-    private func header(_ page: ArtistPage) -> some View {
+struct ArtistHeader: View {
+    @Environment(AppModel.self) private var model
+    var page: ArtistPage
+    var link: ArtistLink
+
+    var body: some View {
         HStack(alignment: .bottom, spacing: 18) {
             AsyncImage(request: page.artist.images?.best(for: 140).map(ArtworkCache.request), transaction: Transaction(animation: Motion.enter)) { phase in
                 if let image = phase.image {
@@ -87,20 +82,14 @@ struct ArtistView: View {
             .shadow(color: .black.opacity(0.4), radius: 18, y: 10)
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("Artist")
+                Text("ARTIST")
                     .font(.caption.weight(.semibold))
-                    .textCase(.uppercase)
                     .foregroundStyle(.secondary)
                 Text(page.artist.name)
                     .font(.system(size: 40, weight: .semibold, design: .serif))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                if let line = subtitle(page.artist) {
-                    Text(line)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
+                ArtistFacts(artist: page.artist)
                 GlassEffectContainer(spacing: 10) {
                     HStack(spacing: 10) {
                         Button("Play", systemImage: "play.fill") { model.player.play(uri: page.artist.uri) }
@@ -116,28 +105,79 @@ struct ArtistView: View {
             }
         }
     }
+}
 
-    private func subtitle(_ artist: ArtistDetail) -> String? {
-        var parts: [String] = []
-        if let total = artist.followers?.total, total > 0 {
-            parts.append("\(total.formatted(.number.notation(.compactName))) followers")
+struct ArtistFacts: View {
+    var artist: ArtistDetail
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if let total = artist.followers?.total, total > 0 {
+                Text("\(total, format: .number.notation(.compactName)) followers")
+            }
+            if let total = artist.followers?.total, total > 0, let genres = artist.genres, !genres.isEmpty {
+                Text(verbatim: "·")
+            }
+            if let genres = artist.genres, !genres.isEmpty {
+                Text(genres.prefix(3), format: .list(type: .and, width: .narrow))
+            }
         }
-        if let genres = artist.genres, !genres.isEmpty {
-            parts.append(genres.prefix(3).joined(separator: ", "))
-        }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+        .font(.callout)
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
     }
+}
 
-    private func section(_ title: String, index: Int, @ViewBuilder content: () -> some View) -> some View {
+struct ArtistSection<Content: View>: View {
+    var title: LocalizedStringKey
+    @ViewBuilder var content: Content
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title)
                 .font(.system(.title3, design: .serif, weight: .semibold))
-            content()
+            content
         }
-        .reveal(index, shown: revealed)
     }
+}
 
-    private func shelf(_ albums: [Album]) -> some View {
+struct PopularList: View {
+    @Environment(AppModel.self) private var model
+    var artist: String
+    var tracks: [Track]
+
+    var body: some View {
+        let playing = model.player.item?.uri
+        let isPlaying = model.player.isPlaying
+        let liked = model.likedURIs
+        VStack(spacing: 0) {
+            ForEach(tracks.enumerated(), id: \.element.id) { index, track in
+                Button {
+                    model.play(track, in: Collection(title: artist, subtitle: "", uri: nil, artwork: nil, tracks: tracks))
+                } label: {
+                    TrackRow(
+                        number: index + 1,
+                        track: track,
+                        isCurrent: track.uri == playing,
+                        isPlaying: track.uri == playing && isPlaying,
+                        isLiked: liked.contains(track.uri)
+                    )
+                    .padding(.horizontal, 10)
+                    .frame(height: 30)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .contextMenu { TrackMenu(tracks: [track]) }
+            }
+        }
+    }
+}
+
+struct AlbumShelf: View {
+    @Environment(AppModel.self) private var model
+    var albums: [Album]
+
+    var body: some View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 6) {
                 ForEach(albums) { album in

@@ -42,14 +42,11 @@ struct Reveal: ViewModifier {
     var shown: Bool
 
     func body(content: Content) -> some View {
-        if index < Motion.staggeredRows {
-            content
-                .opacity(shown ? 1 : 0)
-                .offset(y: shown || reduce ? 0 : 6)
-                .animation(Motion.enter.delay(reduce ? 0 : Double(index) * Motion.stagger), value: shown)
-        } else {
-            content
-        }
+        let staggered = index < Motion.staggeredRows
+        content
+            .opacity(shown || !staggered ? 1 : 0)
+            .offset(y: shown || reduce || !staggered ? 0 : 6)
+            .animation(staggered ? Motion.enter.delay(reduce ? 0 : Double(index) * Motion.stagger) : nil, value: shown)
     }
 }
 

@@ -4,9 +4,9 @@ struct LikeButton: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduce
     var track: Track
+    var liked: Bool
 
     var body: some View {
-        let liked = model.isLiked(track.uri)
         Button(liked ? "Remove from Liked Songs" : "Add to Liked Songs", systemImage: liked ? "heart.fill" : "heart") {
             Task { await model.setLiked(!liked, track) }
         }
@@ -26,11 +26,11 @@ struct TrackMenu: View {
     var body: some View {
         let unliked = tracks.filter { !model.isLiked($0.uri) }
         if unliked.isEmpty {
-            Button(tracks.count == 1 ? "Remove from Liked Songs" : "Remove \(tracks.count) from Liked Songs") {
+            Button("Remove ^[\(tracks.count) song](inflect: true) from Liked Songs") {
                 Task { for track in tracks { await model.setLiked(false, track) } }
             }
         } else {
-            Button(unliked.count == 1 ? "Add to Liked Songs" : "Add \(unliked.count) to Liked Songs") {
+            Button("Add ^[\(unliked.count) song](inflect: true) to Liked Songs") {
                 Task { for track in unliked { await model.setLiked(true, track) } }
             }
         }
@@ -62,7 +62,7 @@ struct TrackMenu: View {
     }
 }
 
-enum PlaylistPrompt: Identifiable {
+enum PlaylistPrompt: Identifiable, Hashable {
     case create([Track])
     case rename(Playlist)
 
@@ -96,7 +96,7 @@ struct PlaylistPrompts: ViewModifier {
                 Button("Cancel", role: .cancel) {}
             } message: { prompt in
                 if case let .create(tracks) = prompt, !tracks.isEmpty {
-                    Text(tracks.count == 1 ? "“\(tracks[0].name)” will be added to it." : "\(tracks.count) songs will be added to it.")
+                    Text("^[\(tracks.count) song](inflect: true) will be added to it.")
                 }
             }
             .onChange(of: model.prompt?.id) {
