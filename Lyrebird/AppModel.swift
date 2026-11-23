@@ -490,6 +490,26 @@ final class AppModel {
         }
     }
 
+    func isSaved(_ album: Album) -> Bool {
+        albums.contains { $0.id == album.id }
+    }
+
+    func setSaved(_ saved: Bool, _ album: Album) async {
+        guard saved != isSaved(album) else { return }
+        let before = albums
+        if saved { albums.insert(album, at: 0) } else { albums.removeAll { $0.id == album.id } }
+        do {
+            try await api.setSaved(saved, uri: album.uri)
+            snapshot.albums = albums
+            snapshot.albumsMark = try? await api.albumsHead()
+            persist()
+            lastFailure = nil
+        } catch {
+            albums = before
+            lastFailure = error.localizedDescription
+        }
+    }
+
     func add(_ tracks: [Track], to playlist: Playlist) async {
         guard !tracks.isEmpty else { return }
         editing.insert(playlist.id)

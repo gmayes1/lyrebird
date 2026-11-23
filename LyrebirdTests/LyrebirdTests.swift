@@ -5,6 +5,7 @@ import Foundation
 import Metal
 import Synchronization
 import Testing
+import UniformTypeIdentifiers
 @testable import Lyrebird
 
 @Suite struct SoloistProtocolTests {
@@ -779,6 +780,24 @@ import Testing
         #expect(devices[0].isActive == true)
         #expect(devices[2].deviceID == nil && devices[2].isRestricted == true)
         #expect(Set(devices.map(\.id)).count == 3)
+    }
+}
+
+@Suite struct DragTests {
+    @Test func `a dragged song links to its Spotify page`() {
+        #expect(LibraryCacheTests.track("abc").webURL.absoluteString == "https://open.spotify.com/track/abc")
+        var local = LibraryCacheTests.track("x")
+        local.uri = "spotify:local:Artist:Album:Song:180"
+        #expect(local.webURL.absoluteString == "https://open.spotify.com")
+    }
+
+    @Test func `a dragged playlist row arrives as the whole song`() async throws {
+        let track = LibraryCacheTests.track("abc")
+        let entry = TrackEntry.entries(for: [track, track])[1]
+        let data = try await entry.exported(as: .lyrebirdTrack)
+        let dropped = try await Track(importing: data, contentType: .lyrebirdTrack)
+        #expect(dropped == track)
+        #expect(entry.exportedContentTypes().contains(.url))
     }
 }
 

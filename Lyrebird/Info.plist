@@ -28,5 +28,18 @@
 	<string></string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Lyrebird's player appears as a Spotify Connect device on your network so you can pair it from your phone.</string>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Lyrebird Song</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.maderastudios.lyrebird.track</string>
+		</dict>
+	</array>
 </dict>
 </plist>

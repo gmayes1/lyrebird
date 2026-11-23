@@ -15,6 +15,7 @@
 		0FD87FAC65FCA63601A35C9C /* WebAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 733F634169C0806ACF1379DC /* WebAPI.swift */; };
 		187AF6DD3750EC1DE513CC42 /* SpotifyAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FDCE9A76F1A1C08D96E2858 /* SpotifyAccount.swift */; };
 		2091BAC2C5EFDA221CE2317F /* MosaicPipelines.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B8712B2ADE11A8F64BC4C85 /* MosaicPipelines.swift */; };
+		310A7C20EFEFEEF62F4E0D39 /* Transfer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28B5A3073AF5BED196C60FF8 /* Transfer.swift */; };
 		3B467E30BCB56ED9B42E00A0 /* SoloistProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = B38978341B2707AACDFA45AE /* SoloistProtocol.swift */; };
 		3CE0682EA67450CCDFAF556B /* TransportBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82905E02073D3AA76411BB36 /* TransportBar.swift */; };
 		3EE2FDB73E6BEF87A2E45896 /* SoloistEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B47B0847D297BDB9387728E /* SoloistEngine.swift */; };
@@ -57,6 +58,7 @@
 		1B4B867707B30177707ABEB1 /* SoloistSocket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoloistSocket.swift; sourceTree = "<group>"; };
 		22013272871DF0B185975517 /* PulseFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PulseFeed.swift; sourceTree = "<group>"; };
 		257245400175D8812CEFF9D7 /* LyrebirdTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LyrebirdTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		28B5A3073AF5BED196C60FF8 /* Transfer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transfer.swift; sourceTree = "<group>"; };
 		2C524C4CF01C09952C8B7C1D /* SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupView.swift; sourceTree = "<group>"; };
 		2CF20245C01F2420E04064E8 /* SoloistInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoloistInstaller.swift; sourceTree = "<group>"; };
 		2FDCE9A76F1A1C08D96E2858 /* SpotifyAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotifyAccount.swift; sourceTree = "<group>"; };
@@ -180,6 +182,7 @@
 			children = (
 				40C37A33889326947DB2B54A /* CatalogModels.swift */,
 				B37F821ACD8CB3E9F8186C4B /* LibraryStore.swift */,
+				28B5A3073AF5BED196C60FF8 /* Transfer.swift */,
 				733F634169C0806ACF1379DC /* WebAPI.swift */,
 			);
 			path = Catalog;
@@ -333,6 +336,7 @@
 				D2FE46E6872DE8F1794528F4 /* SoloistSocket.swift in Sources */,
 				0423A1E94DD07338F4AE32AB /* SoloistTap.swift in Sources */,
 				187AF6DD3750EC1DE513CC42 /* SpotifyAccount.swift in Sources */,
+				310A7C20EFEFEEF62F4E0D39 /* Transfer.swift in Sources */,
 				3CE0682EA67450CCDFAF556B /* TransportBar.swift in Sources */,
 				0FD87FAC65FCA63601A35C9C /* WebAPI.swift in Sources */,
 			);

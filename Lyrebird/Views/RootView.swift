@@ -218,6 +218,9 @@ struct Sidebar: View {
             List(selection: $shelf) {
                 Section("Library") {
                     entry("Liked Songs", symbol: "heart.fill").tag(Shelf.liked)
+                        .dropDestination(for: Track.self) { tracks, _ in
+                            Task { for track in tracks { await model.setLiked(true, track) } }
+                        }
                     entry("Albums", symbol: "square.stack.fill").tag(Shelf.albums)
                     if !model.query.isEmpty {
                         entry("Search", symbol: "magnifyingglass").tag(Shelf.search)
@@ -232,6 +235,9 @@ struct Sidebar: View {
                             ArtworkView(url: playlist.images?.best(for: 40), side: 18)
                         }
                         .tag(Shelf.playlist(playlist))
+                        .dropDestination(for: Track.self, isEnabled: model.canEdit(playlist)) { tracks, _ in
+                            Task { await model.add(tracks, to: playlist) }
+                        }
                         .contextMenu {
                             if model.canEdit(playlist) {
                                 Button("Rename…") { model.prompt = .rename(playlist) }
@@ -249,6 +255,9 @@ struct Sidebar: View {
                             .labelStyle(.iconOnly)
                             .buttonStyle(PressStyle())
                             .help("New Playlist")
+                            .dropDestination(for: Track.self) { tracks, _ in
+                                model.prompt = .create(tracks)
+                            }
                     }
                 }
             }

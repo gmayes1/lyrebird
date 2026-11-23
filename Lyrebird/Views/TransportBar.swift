@@ -309,6 +309,7 @@ struct UpNextList: View {
             }
             ForEach(upNext) { entry in
                 UpNextRow(item: entry.item)
+                    .draggable(entry.item.track)
                     .transition(Motion.riseTransition(reduce: reduce))
             }
         }

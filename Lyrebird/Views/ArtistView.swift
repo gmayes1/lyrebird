@@ -36,6 +36,7 @@ struct ArtistView: View {
                     .padding(.vertical, 16)
                 }
                 .scrollContentBackground(.hidden)
+                .swipeActionsContainer()
                 .task { revealed = true }
             } else if isLoading {
                 ProgressView()
@@ -168,6 +169,13 @@ struct PopularList: View {
                 }
                 .buttonStyle(.plain)
                 .contextMenu { TrackMenu(tracks: [track]) }
+                .draggable(track)
+                .swipeActions(edge: .leading) {
+                    TrackSwipeLike(track: track, liked: liked.contains(track.uri))
+                }
+                .swipeActions(edge: .trailing) {
+                    TrackSwipeQueue(track: track)
+                }
             }
         }
     }
@@ -185,6 +193,7 @@ struct AlbumShelf: View {
                         AlbumCard(album: album)
                     }
                     .buttonStyle(PressStyle())
+                    .contextMenu { AlbumMenu(album: album) }
                 }
             }
             .padding(.vertical, 4)

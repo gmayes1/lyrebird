@@ -53,6 +53,7 @@ struct CollectionView: View {
                     } else {
                         ForEach(collection.entries) { entry in
                             row(entry, in: collection, playing: playing, isPlaying: isPlaying, liked: liked)
+                                .draggable(containerItemID: entry.id)
                         }
                     }
                 }
@@ -66,6 +67,10 @@ struct CollectionView: View {
                     case .end: nil
                     }
                     Task { await model.move(difference.sources, before: target, in: playlist) }
+                }
+                .dragContainer(for: TrackEntry.self) { ids in
+                    let chosen = Set(ids)
+                    return collection.entries.filter { chosen.contains($0.id) }
                 }
                 .task { revealed = true }
                 .contextMenu(forSelectionType: TrackEntry.ID.self) { ids in
@@ -130,6 +135,17 @@ struct CollectionView: View {
         )
         .listRowSeparator(.hidden)
         .reveal(entry.number, shown: revealed)
+        .swipeActions(edge: .leading) {
+            TrackSwipeLike(track: entry.track, liked: liked.contains(entry.track.uri))
+        }
+        .swipeActions(edge: .trailing) {
+            if let playlist, model.canEdit(playlist) {
+                Button("Remove", systemImage: "minus.circle", role: .destructive) {
+                    Task { await model.remove([entry], from: playlist) }
+                }
+            }
+            TrackSwipeQueue(track: entry.track)
+        }
     }
 
     static func tracks(_ ids: Set<TrackEntry.ID>, in collection: Collection) -> [Track] {
@@ -272,15 +288,72 @@ struct AlbumGrid: View {
                     }
                     .buttonStyle(PressStyle())
                     .reveal(index, shown: revealed)
+                    .swipeActions(edge: .trailing) {
+                        AlbumSwipeSave(album: album)
+                    }
+                    .contextMenu { AlbumMenu(album: album) }
                 }
             }
             .padding(16)
         }
+        .swipeActionsContainer()
         .task { revealed = true }
         .overlay {
             if albums.isEmpty {
                 ContentUnavailableView("No Saved Albums", systemImage: "square.stack")
             }
+        }
+    }
+}
+
+struct TrackSwipeLike: View {
+    @Environment(AppModel.self) private var model
+    var track: Track
+    var liked: Bool
+
+    var body: some View {
+        Button(liked ? "Unlike" : "Like", systemImage: liked ? "heart.slash.fill" : "heart.fill") {
+            Task { await model.setLiked(!liked, track) }
+        }
+        .tint(.pink)
+    }
+}
+
+struct TrackSwipeQueue: View {
+    @Environment(AppModel.self) private var model
+    var track: Track
+
+    var body: some View {
+        Button("Queue", systemImage: "text.line.last.and.arrowtriangle.forward") {
+            model.player.enqueue(uri: track.uri)
+        }
+        .tint(.indigo)
+    }
+}
+
+struct AlbumSwipeSave: View {
+    @Environment(AppModel.self) private var model
+    var album: Album
+
+    var body: some View {
+        let saved = model.isSaved(album)
+        Button(saved ? "Remove" : "Save", systemImage: saved ? "minus.circle" : "plus.circle", role: saved ? .destructive : nil) {
+            Task { await model.setSaved(!saved, album) }
+        }
+        .tint(saved ? nil : .green)
+    }
+}
+
+struct AlbumMenu: View {
+    @Environment(AppModel.self) private var model
+    var album: Album
+
+    var body: some View {
+        Button("Play") { model.player.play(uri: album.uri) }
+        if model.isSaved(album) {
+            Button("Remove from Library", role: .destructive) { Task { await model.setSaved(false, album) } }
+        } else {
+            Button("Save to Library") { Task { await model.setSaved(true, album) } }
         }
     }
 }
@@ -335,6 +408,13 @@ struct SearchView: View {
                         )
                         .listRowSeparator(.hidden)
                         .listSectionSeparator(.hidden)
+                        .draggable(containerItemID: track.id)
+                        .swipeActions(edge: .leading) {
+                            TrackSwipeLike(track: track, liked: liked.contains(track.uri))
+                        }
+                        .swipeActions(edge: .trailing) {
+                            TrackSwipeQueue(track: track)
+                        }
                     }
                 }
             }
@@ -379,6 +459,10 @@ struct SearchView: View {
         .listStyle(.inset)
         .scrollContentBackground(.hidden)
         .environment(\.defaultMinListRowHeight, 24)
+        .dragContainer(for: Track.self) { ids in
+            let chosen = Set(ids)
+            return tracks.filter { chosen.contains($0.id) }
+        }
         .contextMenu(forSelectionType: Track.ID.self) { ids in
             let chosen = tracks.filter { ids.contains($0.id) }
             if let first = chosen.first {
