@@ -198,13 +198,26 @@ struct SleeveView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(player.item?.name ?? "Nothing playing")
                             .font(.system(.title3, design: .serif, weight: .semibold))
-                        Text(player.item?.artistLine ?? "")
-                            .font(.callout)
-                            .foregroundStyle(.white.opacity(0.75))
-                        if let album = player.item?.parent?.name {
-                            Text(album)
-                                .font(.caption)
-                                .foregroundStyle(.white.opacity(0.55))
+                        if let item = player.item {
+                            let track = item.track
+                            Button {
+                                if let artist = track.artistLinks.first { model.go(to: artist) }
+                            } label: {
+                                Text(item.artistLine)
+                                    .font(.callout)
+                                    .foregroundStyle(.white.opacity(0.75))
+                            }
+                            .buttonStyle(.plain)
+                            .help("Go to Artist")
+                            if let album = item.parent?.name {
+                                Button { model.goToAlbum(of: track) } label: {
+                                    Text(album)
+                                        .font(.caption)
+                                        .foregroundStyle(.white.opacity(0.55))
+                                }
+                                .buttonStyle(.plain)
+                                .help("Go to Album")
+                            }
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

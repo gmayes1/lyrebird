@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 import os
 
 enum Shelf: Hashable {
@@ -48,6 +49,8 @@ final class AppModel {
     private(set) var editing: Set<String> = []
     var prompt: PlaylistPrompt?
     var deleting: Playlist?
+    var path = NavigationPath()
+    private(set) var artistPages: [String: ArtistPage] = [:]
     @ObservationIgnored private var snapshot = LibrarySnapshot()
     @ObservationIgnored private var saving: Task<Void, Never>?
     static let libraryFreshness: TimeInterval = 15 * 60
@@ -117,6 +120,7 @@ final class AppModel {
         _ = await (started, loaded)
         #if DEBUG
         await debugAutoplay()
+        await debugArtistPreview()
         #endif
     }
 
@@ -153,6 +157,26 @@ final class AppModel {
         }
         play(track, in: collection)
         await debugReport()
+    }
+
+    private func debugArtistPreview() async {
+        guard ProcessInfo.processInfo.environment["LYREBIRD_DEBUG_ARTIST"] != nil else { return }
+        for _ in 0 ..< 80 where player.item == nil || player.upcoming.filter({ !$0.item.name.isEmpty }).count < 6 {
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+        guard let item = player.item, let artist = item.track.artistLinks.first else { return }
+        let upcoming = player.upcoming.filter { !$0.item.name.isEmpty }.map(\.item.track)
+        var seen = Set<String>()
+        let releases = upcoming.compactMap { Album(reference: $0.album) }.filter { seen.insert($0.uri).inserted }
+        artistPages[artist.id] = ArtistPage(
+            artist: ArtistDetail(id: artist.id, name: artist.name, uri: artist.uri, images: item.covers.map { Artwork(url: $0.url, width: 640, height: 640) }, genres: ["preview"], followers: .init(total: 1_234_567)),
+            popular: Array(([item.track] + upcoming).prefix(6)),
+            albums: Array(releases.prefix(6)),
+            singles: Array(releases.dropFirst(6)),
+            following: false
+        )
+        go(to: artist)
+        log.notice("DEBUG artist preview: \(artist.name, privacy: .public)")
     }
 
     private func debugReport() async {
@@ -592,5 +616,55 @@ final class AppModel {
         playlists[index].items = Playlist.Count(total: cached.tracks.count)
         collections[playlist.uri] = Self.collection(playlists[index], tracks: cached.tracks, listable: cached.listable)
         persist()
+    }
+
+    func go(to album: Album) {
+        path.append(album)
+    }
+
+    func go(to artist: ArtistLink) {
+        path.append(artist)
+    }
+
+    func goToAlbum(of track: Track) {
+        if let album = Album(reference: track.album) { go(to: album) }
+    }
+
+    func artistPage(_ link: ArtistLink) async -> ArtistPage? {
+        if let cached = artistPages[link.id] { return cached }
+        do {
+            async let detail = api.artist(id: link.id)
+            async let releases = api.albums(ofArtist: link.id)
+            async let popular = api.popularTracks(of: link)
+            async let following = api.contains(uris: [link.uri])
+            let all = try await releases
+            let page = ArtistPage(
+                artist: try await detail,
+                popular: (try? await popular) ?? [],
+                albums: all.filter { $0.albumType != "single" },
+                singles: all.filter { $0.albumType == "single" },
+                following: (try? await following)?.first ?? false
+            )
+            artistPages[link.id] = page
+            lastFailure = nil
+            return page
+        } catch {
+            lastFailure = error.localizedDescription
+            return nil
+        }
+    }
+
+    func setFollowing(_ following: Bool, _ link: ArtistLink) async {
+        guard var page = artistPages[link.id], page.following != following else { return }
+        page.following = following
+        artistPages[link.id] = page
+        do {
+            try await api.setSaved(following, uri: link.uri)
+            lastFailure = nil
+        } catch {
+            page.following = !following
+            artistPages[link.id] = page
+            lastFailure = error.localizedDescription
+        }
     }
 }

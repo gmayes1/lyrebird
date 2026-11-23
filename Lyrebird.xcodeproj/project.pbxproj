@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		02E07CFAFE73D57C1874BBAE /* ArtistView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCE236D3AAE88AAD634427BE /* ArtistView.swift */; };
 		0423A1E94DD07338F4AE32AB /* SoloistTap.swift in Sources */ = {isa = PBXBuildFile; fileRef = AED6EF2DE5DB327A0CF5AA73 /* SoloistTap.swift */; };
 		05E5CC57AD6B2353FF5E2DEB /* LoopbackRedirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = F422B4F05DA91DA781C52ECA /* LoopbackRedirect.swift */; };
 		06CB601CE3C139DD323577B3 /* LibraryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B37F821ACD8CB3E9F8186C4B /* LibraryStore.swift */; };
@@ -79,6 +80,7 @@
 		BEE59B4E42D9D6EC6325B9A3 /* LibraryControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryControls.swift; sourceTree = "<group>"; };
 		BF5B38A6BDE8B1346060E8AA /* MosaicRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MosaicRenderer.swift; sourceTree = "<group>"; };
 		BFED61A04D0D5C8BE56F5BF5 /* PlayerModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerModel.swift; sourceTree = "<group>"; };
+		CCE236D3AAE88AAD634427BE /* ArtistView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistView.swift; sourceTree = "<group>"; };
 		D9A9FABEEE7A973F6EB1C095 /* PKCE.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PKCE.swift; sourceTree = "<group>"; };
 		ECD1BC072561E3F7632A0690 /* Lyrebird.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Lyrebird.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F422B4F05DA91DA781C52ECA /* LoopbackRedirect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoopbackRedirect.swift; sourceTree = "<group>"; };
@@ -91,6 +93,7 @@
 		178F94A3D6AC68B0B064B2C5 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				CCE236D3AAE88AAD634427BE /* ArtistView.swift */,
 				47D68F02A754C473EC4CE71E /* CollectionView.swift */,
 				BEE59B4E42D9D6EC6325B9A3 /* LibraryControls.swift */,
 				036D8BE3D37AAF1C98E61410 /* Motion.swift */,
@@ -299,6 +302,7 @@
 			files = (
 				ECFFD7BDC3A99EBF459D4760 /* Accent.swift in Sources */,
 				60FCE95AB16FD4CB527716FF /* AppModel.swift in Sources */,
+				02E07CFAFE73D57C1874BBAE /* ArtistView.swift in Sources */,
 				83BCE0D761AEC0601AC1C269 /* CatalogModels.swift in Sources */,
 				88DB867031FFC5E9BFE3F8D5 /* CollectionView.swift in Sources */,
 				7A826B1D2B4EFAB428708F57 /* FilePulse.swift in Sources */,

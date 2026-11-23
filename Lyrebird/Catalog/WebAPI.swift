@@ -157,6 +157,19 @@ nonisolated struct WebAPI: Sendable {
         try await get(Album.self, "albums/\(id)")
     }
 
+    func artist(id: String) async throws -> ArtistDetail {
+        try await get(ArtistDetail.self, "artists/\(id)")
+    }
+
+    func albums(ofArtist id: String) async throws -> [Album] {
+        try await all("artists/\(id)/albums", query: ["include_groups": "album,single"], limit: 200)
+    }
+
+    func popularTracks(of artist: ArtistLink) async throws -> [Track] {
+        let results = try await get(SearchResults.self, "search", query: ["q": "artist:\"\(artist.name)\"", "type": "track", "limit": "10"])
+        return (results.tracks?.items ?? []).filter { $0.artists.contains { $0.uri == artist.uri } }
+    }
+
     func search(_ text: String) async throws -> SearchResults {
         try await get(SearchResults.self, "search", query: ["q": text, "type": "track,album,playlist", "limit": "10"])
     }

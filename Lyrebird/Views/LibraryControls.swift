@@ -34,6 +34,22 @@ struct TrackMenu: View {
                 Task { for track in unliked { await model.setLiked(true, track) } }
             }
         }
+        if tracks.count == 1, let track = tracks.first {
+            if track.album?.uri != nil {
+                Button("Go to Album") { model.goToAlbum(of: track) }
+            }
+            let artists = track.artistLinks
+            if artists.count == 1, let artist = artists.first {
+                Button("Go to Artist") { model.go(to: artist) }
+            } else if artists.count > 1 {
+                Menu("Go to Artist") {
+                    ForEach(artists) { artist in
+                        Button(artist.name) { model.go(to: artist) }
+                    }
+                }
+            }
+            Divider()
+        }
         Menu("Add to Playlist") {
             Button("New Playlist…") { model.prompt = .create(tracks) }
             if !model.editablePlaylists.isEmpty { Divider() }

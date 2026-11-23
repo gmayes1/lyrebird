@@ -748,3 +748,24 @@ import Testing
         #expect(track.durationMs == 1234)
     }
 }
+
+@Suite struct ArtistTests {
+    @Test func `artist links come only from artist URIs`() {
+        #expect(ArtistLink(name: "A", uri: "spotify:artist:abc")?.id == "abc")
+        #expect(ArtistLink(name: "A", uri: "spotify:user:abc") == nil)
+        #expect(ArtistLink(name: "A", uri: nil) == nil)
+    }
+
+    @Test func `an album reference opens as an album page`() throws {
+        let album = try #require(Album(reference: AlbumRef(id: nil, name: "X", uri: "spotify:album:xyz", images: nil)))
+        #expect(album.id == "xyz")
+        #expect(album.tracks == nil)
+        #expect(Album(reference: AlbumRef(id: "1", name: "X", uri: nil, images: nil)) == nil)
+    }
+
+    @Test func `artist releases decode their album type`() throws {
+        let json = #"{"items":[{"id":"a","name":"LP","uri":"spotify:album:a","album_type":"album"},{"id":"s","name":"7in","uri":"spotify:album:s","album_type":"single"}],"total":2}"#
+        let page = try WebAPI.decode(Page<Album>.self, from: Data(json.utf8))
+        #expect(page.items.map(\.albumType) == ["album", "single"])
+    }
+}

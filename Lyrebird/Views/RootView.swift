@@ -92,13 +92,16 @@ struct RootView: View {
                     .glassEffectTransition(.materialize)
                     .transition(.move(edge: .leading).combined(with: .opacity))
             }
-            NavigationStack {
+            NavigationStack(path: $model.path) {
                 ShelfView(shelf: shelf ?? .liked)
                     .navigationDestination(for: Album.self) { album in
                         CollectionView(source: .album(album))
                     }
                     .navigationDestination(for: Playlist.self) { playlist in
                         CollectionView(source: .shelf(.playlist(playlist)))
+                    }
+                    .navigationDestination(for: ArtistLink.self) { artist in
+                        ArtistView(link: artist)
                     }
             }
             .safeAreaBar(edge: .bottom, spacing: 0) {
@@ -146,6 +149,7 @@ struct RootView: View {
         .onChange(of: model.query) { _, text in
             if !text.isEmpty { shelf = .search }
         }
+        .onChange(of: shelf) { model.path = NavigationPath() }
         .task(id: model.query) { await model.search() }
         .asyncImageURLSession(ArtworkCache.session)
         .modifier(PlaylistPrompts())

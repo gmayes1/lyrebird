@@ -42,6 +42,7 @@ nonisolated struct Album: Codable, Sendable, Hashable, Identifiable {
     var releaseDate: String?
     var totalTracks: Int?
     var tracks: Page<Track>?
+    var albumType: String?
 
     var artistLine: String { (artists ?? []).map(\.name).joined(separator: ", ") }
     var year: String? { releaseDate.map { String($0.prefix(4)) } }
@@ -189,4 +190,55 @@ nonisolated extension Sequence<Artwork> {
 nonisolated struct Profile: Codable, Sendable, Hashable {
     var id: String
     var displayName: String?
+}
+
+nonisolated struct ArtistLink: Codable, Sendable, Hashable, Identifiable {
+    var id: String
+    var name: String
+    var uri: String
+
+    init(id: String, name: String, uri: String) {
+        self.id = id
+        self.name = name
+        self.uri = uri
+    }
+
+    init?(name: String, uri: String?) {
+        guard let uri, uri.hasPrefix("spotify:artist:"), let id = uri.split(separator: ":").last else { return nil }
+        self.init(id: String(id), name: name, uri: uri)
+    }
+}
+
+nonisolated struct ArtistDetail: Codable, Sendable, Hashable {
+    var id: String
+    var name: String
+    var uri: String
+    var images: [Artwork]?
+    var genres: [String]?
+    var followers: Followers?
+
+    struct Followers: Codable, Sendable, Hashable {
+        var total: Int?
+    }
+}
+
+nonisolated struct ArtistPage: Sendable, Hashable {
+    var artist: ArtistDetail
+    var popular: [Track]
+    var albums: [Album]
+    var singles: [Album]
+    var following: Bool
+}
+
+nonisolated extension Album {
+    init?(reference: AlbumRef?) {
+        guard let reference, let id = reference.id ?? reference.uri?.split(separator: ":").last.map(String.init), let uri = reference.uri else { return nil }
+        self.init(id: id, name: reference.name, uri: uri, images: reference.images, artists: nil, releaseDate: nil, totalTracks: nil, tracks: nil, albumType: nil)
+    }
+}
+
+nonisolated extension Track {
+    var artistLinks: [ArtistLink] {
+        artists.compactMap { ArtistLink(name: $0.name, uri: $0.uri) }
+    }
 }
