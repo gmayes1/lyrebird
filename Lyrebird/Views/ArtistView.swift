@@ -32,7 +32,7 @@ struct ArtistView: View {
                                 .reveal(3, shown: revealed)
                         }
                     }
-                    .padding(.horizontal, 22)
+                    .padding(.horizontal, Gutter.content)
                     .padding(.vertical, 16)
                 }
                 .scrollContentBackground(.hidden)
@@ -198,6 +198,7 @@ struct AlbumShelf: View {
                 }
             }
             .padding(.vertical, 4)
+            .padding(.horizontal, -Gutter.card)
         }
         .scrollIndicators(.never)
         .scrollClipDisabled()

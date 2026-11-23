@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		02E07CFAFE73D57C1874BBAE /* ArtistView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCE236D3AAE88AAD634427BE /* ArtistView.swift */; };
 		0423A1E94DD07338F4AE32AB /* SoloistTap.swift in Sources */ = {isa = PBXBuildFile; fileRef = AED6EF2DE5DB327A0CF5AA73 /* SoloistTap.swift */; };
+		042A47C289ABFB067C9EC741 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 2CB0F868C721384B9E5E04EB /* AppIcon.icon */; };
 		05E5CC57AD6B2353FF5E2DEB /* LoopbackRedirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = F422B4F05DA91DA781C52ECA /* LoopbackRedirect.swift */; };
 		06CB601CE3C139DD323577B3 /* LibraryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B37F821ACD8CB3E9F8186C4B /* LibraryStore.swift */; };
 		083B41823A7D525E5EA3DFA5 /* Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 036D8BE3D37AAF1C98E61410 /* Motion.swift */; };
@@ -60,6 +61,7 @@
 		257245400175D8812CEFF9D7 /* LyrebirdTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LyrebirdTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		28B5A3073AF5BED196C60FF8 /* Transfer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transfer.swift; sourceTree = "<group>"; };
 		2C524C4CF01C09952C8B7C1D /* SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupView.swift; sourceTree = "<group>"; };
+		2CB0F868C721384B9E5E04EB /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		2CF20245C01F2420E04064E8 /* SoloistInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoloistInstaller.swift; sourceTree = "<group>"; };
 		2FDCE9A76F1A1C08D96E2858 /* SpotifyAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotifyAccount.swift; sourceTree = "<group>"; };
 		3602CAE8FCB18A627B5643A4 /* NowPlayingBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingBridge.swift; sourceTree = "<group>"; };
@@ -132,6 +134,7 @@
 		4457E35444EE14827BA40045 /* Lyrebird */ = {
 			isa = PBXGroup;
 			children = (
+				2CB0F868C721384B9E5E04EB /* AppIcon.icon */,
 				FAA054269056B64739E9702F /* AppModel.swift */,
 				94E0DE4F7C52FF4C21D164B5 /* Info.plist */,
 				736CB77B860CD4EAAAB7C813 /* LyrebirdApp.swift */,
@@ -225,6 +228,7 @@
 			buildConfigurationList = 6CF3107F23196B33C7E88E42 /* Build configuration list for PBXNativeTarget "Lyrebird" */;
 			buildPhases = (
 				57771F1C1FCEF6479E734E35 /* Sources */,
+				B4EC62CFCCF600F7E44E6565 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -292,6 +296,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		B4EC62CFCCF600F7E44E6565 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				042A47C289ABFB067C9EC741 /* AppIcon.icon in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		002BAA2ED5AA1DA7F1933A4D /* Sources */ = {

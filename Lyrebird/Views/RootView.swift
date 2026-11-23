@@ -9,7 +9,7 @@ struct RootView: View {
 
     private static let sidebarWidth: CGFloat = 220
     private static let gap: CGFloat = 10
-    private static let sleeveWidth: CGFloat = 288
+    private static let sleeveWidth = SleeveView.width
     private static let mainMinWidth: CGFloat = 600
 
     private var searchOffset: CGFloat {
@@ -146,6 +146,11 @@ struct RootView: View {
     }
 }
 
+enum Gutter {
+    static let content: CGFloat = 16
+    static let card: CGFloat = 8
+}
+
 @Observable
 final class LayoutMetrics {
     var mainWidth: CGFloat = 700
@@ -255,6 +260,7 @@ struct Sidebar: View {
                             .labelStyle(.iconOnly)
                             .buttonStyle(PressStyle())
                             .help("New Playlist")
+                            .padding(.trailing, 6)
                             .dropDestination(for: Track.self) { tracks, _ in
                                 model.prompt = .create(tracks)
                             }

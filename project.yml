@@ -37,6 +37,7 @@ targets:
         ENABLE_HARDENED_RUNTIME: "YES"
         GENERATE_INFOPLIST_FILE: "NO"
         MTL_FAST_MATH: "YES"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     scheme:
       testTargets: [LyrebirdTests]
   LyrebirdTests:

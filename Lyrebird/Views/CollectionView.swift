@@ -295,7 +295,8 @@ struct AlbumGrid: View {
                     .contextMenu { AlbumMenu(album: album, saved: true) }
                 }
             }
-            .padding(16)
+            .padding(.vertical, Gutter.content)
+            .padding(.horizontal, Gutter.content - Gutter.card)
         }
         .swipeActionsContainer()
         .task { revealed = true }
@@ -379,7 +380,7 @@ struct AlbumCard: View {
                 .lineLimit(1)
         }
         .frame(width: 128, alignment: .leading)
-        .padding(8)
+        .padding(Gutter.card)
         .glassEffect(hovering ? .regular.interactive() : .identity, in: .rect(cornerRadius: 18))
         .contentShape(.rect)
         .onHover { hovering = $0 }

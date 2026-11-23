@@ -12,10 +12,10 @@ struct TransportBar: View {
                 VolumePill()
                     .frame(minWidth: 90, maxWidth: .infinity, alignment: .trailing)
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, Gutter.content)
         .padding(.top, 6)
-        .padding(.bottom, 4)
         .frame(maxWidth: .infinity)
         .overlay(alignment: .top) {
             ElsewhereBanner()
@@ -51,6 +51,7 @@ struct NowPlayingPill: View {
         }
         .padding(6)
         .padding(.trailing, 10)
+        .frame(maxHeight: .infinity)
         .glassEffect(.regular.interactive(), in: .capsule)
     }
 }
@@ -134,6 +135,7 @@ struct TransportControls: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 8)
+        .frame(maxHeight: .infinity)
         .glassEffect(.regular.tint(accent?.opacity(0.22)).interactive(), in: .rect(cornerRadius: 24))
     }
 }
@@ -155,7 +157,7 @@ struct VolumePill: View {
                 .frame(minWidth: 60, maxWidth: 110)
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 12)
+        .frame(maxHeight: .infinity)
         .glassEffect(.regular.interactive(), in: .capsule)
     }
 }
@@ -197,6 +199,10 @@ struct Scrubber: View {
 }
 
 struct SleeveView: View {
+    static let width: CGFloat = 288
+    static let inset: CGFloat = 18
+    static let artworkSide = width - inset * 2
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
@@ -206,8 +212,8 @@ struct SleeveView: View {
                 UpNextList()
             }
             .foregroundStyle(.white)
-            .padding(.horizontal, 18)
-            .padding(.bottom, 18)
+            .padding(.horizontal, Self.inset)
+            .padding(.bottom, Self.inset)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollContentBackground(.hidden)
@@ -221,7 +227,7 @@ struct SleeveArtwork: View {
 
     var body: some View {
         let playing = model.player.isPlaying
-        SwapArtwork(url: model.player.item?.cover(), side: 244)
+        SwapArtwork(url: model.player.item?.cover(), side: SleeveView.artworkSide)
             .scaleEffect(playing || reduce ? 1 : 0.92)
             .shadow(color: .black.opacity(playing ? 0.5 : 0.25), radius: playing ? 24 : 12, y: playing ? 14 : 6)
             .animation(.spring(duration: 0.6, bounce: 0.25), value: playing)
