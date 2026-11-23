@@ -15,6 +15,10 @@ struct LyrebirdApp: App {
         .defaultSize(width: 1240, height: 780)
         .windowResizability(.contentMinSize)
         .commands {
+            CommandMenu("Library") {
+                Button("Refresh Library") { Task { await model.loadLibrary(force: true) } }
+                    .keyboardShortcut("r")
+            }
             CommandMenu("Playback") {
                 Button(model.player.isPlaying ? "Pause" : "Play") { model.player.toggle() }
                 Button("Next") { model.player.next() }

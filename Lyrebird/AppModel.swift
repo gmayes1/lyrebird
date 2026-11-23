@@ -43,6 +43,9 @@ final class AppModel {
     var query = ""
 
     @ObservationIgnored private var collections: [String: Collection] = [:]
+    @ObservationIgnored private var snapshot = LibrarySnapshot()
+    @ObservationIgnored private var saving: Task<Void, Never>?
+    static let libraryFreshness: TimeInterval = 15 * 60
     @ObservationIgnored private var deviceID: String?
     @ObservationIgnored private lazy var bridge = NowPlayingBridge(player: engine.player)
     @ObservationIgnored private let log = Logger(subsystem: "com.maderastudios.lyrebird", category: "app")
@@ -79,6 +82,9 @@ final class AppModel {
 
     func launch() async {
         guard !Self.isHostingTests else { return }
+        if account.isSignedIn, let cached = LibraryStore.load() {
+            restore(cached)
+        }
         bridge.install()
         async let started: Void = engine.start()
         async let loaded: Void = loadLibrary()
@@ -131,18 +137,86 @@ final class AppModel {
     }
     #endif
 
-    func loadLibrary() async {
+    func loadLibrary(force: Bool = false) async {
         guard account.isSignedIn, !isLoadingLibrary else { return }
+        if !force, !snapshot.playlists.isEmpty, snapshot.saved.timeIntervalSinceNow > -Self.libraryFreshness { return }
         isLoadingLibrary = true
         defer { isLoadingLibrary = false }
         do {
-            async let lists = api.playlists()
-            async let saved = api.savedAlbums()
-            (playlists, albums) = try await (lists, saved)
+            let lists = try await api.playlists()
+            let present = Set(lists.map(\.id))
+            for playlist in lists {
+                if let cached = snapshot.playlistTracks[playlist.id], cached.snapshot != playlist.snapshotId {
+                    snapshot.playlistTracks[playlist.id] = nil
+                    collections[playlist.uri] = nil
+                }
+            }
+            for id in snapshot.playlistTracks.keys where !present.contains(id) {
+                snapshot.playlistTracks[id] = nil
+            }
+            playlists = lists
+            snapshot.playlists = lists
+
+            let albumsMark = try await api.albumsHead()
+            if albumsMark != snapshot.albumsMark || snapshot.albums.isEmpty {
+                albums = try await api.savedAlbums()
+                snapshot.albums = albums
+                snapshot.albumsMark = albumsMark
+            }
+
+            let likedMark = try await api.likedHead()
+            if likedMark != snapshot.likedMark {
+                snapshot.liked = nil
+                snapshot.likedMark = likedMark
+                collections["liked"] = nil
+            }
+            snapshot.saved = .now
+            persist()
             lastFailure = nil
+            log.notice("Library refreshed: \(lists.count) playlists, \(self.albums.count) albums, liked \(likedMark.total)")
         } catch {
             lastFailure = error.localizedDescription
         }
+    }
+
+    private func restore(_ cached: LibrarySnapshot) {
+        snapshot = cached
+        playlists = cached.playlists
+        albums = cached.albums
+        if let liked = cached.liked {
+            collections["liked"] = Self.likedCollection(liked)
+        }
+        for playlist in cached.playlists {
+            if let tracks = cached.playlistTracks[playlist.id] {
+                collections[playlist.uri] = Self.collection(playlist, tracks: tracks.tracks, listable: tracks.listable)
+            }
+        }
+        log.notice("Library restored from cache saved \(cached.saved.formatted(.relative(presentation: .named)), privacy: .public)")
+    }
+
+    private func persist() {
+        let copy = snapshot
+        saving?.cancel()
+        saving = Task.detached(priority: .utility) {
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            LibraryStore.save(copy)
+        }
+    }
+
+    static func likedCollection(_ tracks: [Track]) -> Collection {
+        Collection(title: "Liked Songs", subtitle: "", uri: nil, artwork: nil, tracks: tracks)
+    }
+
+    static func collection(_ playlist: Playlist, tracks: [Track], listable: Bool) -> Collection {
+        Collection(
+            title: playlist.name,
+            subtitle: playlist.owner?.displayName ?? "",
+            uri: playlist.uri,
+            artwork: playlist.images?.best(for: 160),
+            tracks: tracks,
+            isListable: listable
+        )
     }
 
     func collection(for shelf: Shelf) async -> Collection? {
@@ -157,32 +231,26 @@ final class AppModel {
             let loaded: Collection
             switch shelf {
             case .liked:
-                loaded = Collection(title: "Liked Songs", subtitle: "", uri: nil, artwork: nil, tracks: try await api.likedTracks())
+                let tracks = try await api.likedTracks()
+                snapshot.liked = tracks
+                loaded = Self.likedCollection(tracks)
             case let .playlist(playlist):
-                loaded = Collection(
-                    title: playlist.name,
-                    subtitle: playlist.owner?.displayName ?? "",
-                    uri: playlist.uri,
-                    artwork: playlist.images?.best(for: 160),
-                    tracks: try await api.tracks(inPlaylist: playlist.id)
-                )
+                let tracks = try await api.tracks(inPlaylist: playlist.id)
+                snapshot.playlistTracks[playlist.id] = CachedTracks(snapshot: playlist.snapshotId, tracks: tracks, listable: true)
+                loaded = Self.collection(playlist, tracks: tracks, listable: true)
             case .albums, .search:
                 return nil
             }
             collections[key] = loaded
+            persist()
             lastFailure = nil
             return loaded
         } catch WebAPI.Failure.status(403, _) {
             guard case let .playlist(playlist) = shelf else { return nil }
-            let playable = Collection(
-                title: playlist.name,
-                subtitle: playlist.owner?.displayName ?? "",
-                uri: playlist.uri,
-                artwork: playlist.images?.best(for: 160),
-                tracks: [],
-                isListable: false
-            )
+            snapshot.playlistTracks[playlist.id] = CachedTracks(snapshot: playlist.snapshotId, tracks: [], listable: false)
+            let playable = Self.collection(playlist, tracks: [], listable: false)
             collections[key] = playable
+            persist()
             return playable
         } catch {
             lastFailure = error.localizedDescription
@@ -276,7 +344,9 @@ final class AppModel {
 
     func signedIn() async {
         collections = [:]
-        await loadLibrary()
+        snapshot = LibrarySnapshot()
+        LibraryStore.clear()
+        await loadLibrary(force: true)
     }
 
     func signOut() {
@@ -284,6 +354,8 @@ final class AppModel {
         playlists = []
         albums = []
         collections = [:]
+        snapshot = LibrarySnapshot()
+        LibraryStore.clear()
         results = SearchResults()
     }
 }

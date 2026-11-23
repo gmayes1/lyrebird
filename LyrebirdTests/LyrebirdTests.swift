@@ -653,3 +653,50 @@ import Testing
         #expect(onMean > 0.5 && offMean < onMean * 0.35)
     }
 }
+
+@Suite struct LibraryCacheTests {
+    static func track(_ name: String) -> Track {
+        Track(uri: "spotify:track:\(name)", name: name, durationMs: 1000, explicit: false, artists: [Artist(name: "A", uri: "spotify:artist:a")], album: AlbumRef(id: "x", name: "X", uri: "spotify:album:x", images: nil), isLocal: false, isPlayable: true)
+    }
+
+    @Test func `a library snapshot survives a round trip through disk`() throws {
+        let url = URL.temporaryDirectory.appending(path: "library-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        var snapshot = LibrarySnapshot()
+        snapshot.saved = Date(timeIntervalSince1970: 1_800_000_000)
+        snapshot.playlists = [Playlist(id: "p", name: "Mix", uri: "spotify:playlist:p", description: nil, images: nil, owner: .init(id: "me", displayName: "Me"), items: .init(total: 2), snapshotId: "abc", collaborative: false)]
+        snapshot.liked = [Self.track("one"), Self.track("two")]
+        snapshot.likedMark = LibraryMark(total: 2, newest: "spotify:track:one@2026-11-22")
+        snapshot.playlistTracks = ["37i9dQZF1DXcBWIGoYBM5M": CachedTracks(snapshot: "abc", tracks: [Self.track("three")], listable: true)]
+        LibraryStore.save(snapshot, to: url)
+        #expect(LibraryStore.load(from: url) == snapshot)
+        var untouched = LibrarySnapshot()
+        untouched.liked = [Self.track("four")]
+        LibraryStore.save(untouched, to: url)
+        #expect(LibraryStore.load(from: url) == untouched)
+    }
+
+    @Test func `an unreadable cache is discarded instead of crashing`() throws {
+        let url = URL.temporaryDirectory.appending(path: "library-\(UUID().uuidString).json")
+        try Data("not json".utf8).write(to: url)
+        #expect(LibraryStore.load(from: url) == nil)
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
+
+    @Test func `retry after is read in seconds with a sane default`() {
+        #expect(WebAPI.retryAfter("30") == 30)
+        #expect(WebAPI.retryAfter(" 4 ") == 4)
+        #expect(WebAPI.retryAfter("0") == 1)
+        #expect(WebAPI.retryAfter(nil) == 5)
+        #expect(WebAPI.retryAfter("soon") == 5)
+    }
+
+    @Test func `the rate gate holds until the latest deadline`() async {
+        let gate = RateGate()
+        await gate.hold(until: .now + 10)
+        await gate.hold(until: .now + 2)
+        #expect(await gate.delay() > 8)
+        await gate.reset()
+        #expect(await gate.delay() == 0)
+    }
+}

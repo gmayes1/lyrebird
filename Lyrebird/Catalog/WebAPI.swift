@@ -3,13 +3,17 @@ import Foundation
 nonisolated struct WebAPI: Sendable {
     enum Failure: LocalizedError {
         case status(Int, String)
+        case rateLimited(Date)
 
         var errorDescription: String? {
             switch self {
             case let .status(code, message): message.isEmpty ? "Spotify answered \(code)." : "\(message) (\(code))"
+            case let .rateLimited(until): "Spotify asked Lyrebird to wait until \(until.formatted(date: .omitted, time: .shortened)) before asking again."
             }
         }
     }
+
+    static let patience: TimeInterval = 20
 
     struct PlayRequest: Encodable, Sendable, Equatable {
         var contextUri: String?
@@ -38,17 +42,36 @@ nonisolated struct WebAPI: Sendable {
 
     @concurrent
     private func send(_ method: String, _ path: String, query: [String: String] = [:], body: Data? = nil) async throws -> Data {
-        var request = try await Self.request(method, path, query: query, token: token())
-        if let body {
-            request.httpBody = body
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        for attempt in 0 ..< 3 {
+            let wait = await RateGate.shared.delay()
+            if wait > 0 {
+                guard wait <= Self.patience else { throw Failure.rateLimited(.now + wait) }
+                try await Task.sleep(for: .seconds(wait))
+            }
+            var request = try await Self.request(method, path, query: query, token: token())
+            if let body {
+                request.httpBody = body
+                request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            }
+            let (data, response) = try await URLSession.shared.data(for: request)
+            let http = response as? HTTPURLResponse
+            let status = http?.statusCode ?? 0
+            if status == 429 {
+                let retry = Self.retryAfter(http?.value(forHTTPHeaderField: "Retry-After"))
+                await RateGate.shared.hold(until: .now + retry)
+                if retry <= Self.patience, attempt < 2 { continue }
+                throw Failure.rateLimited(.now + retry)
+            }
+            guard (200 ..< 300).contains(status) else {
+                throw Failure.status(status, Self.message(in: data))
+            }
+            return data
         }
-        let (data, response) = try await URLSession.shared.data(for: request)
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard (200 ..< 300).contains(status) else {
-            throw Failure.status(status, Self.message(in: data))
-        }
-        return data
+        throw Failure.rateLimited(.now + Self.patience)
+    }
+
+    static func retryAfter(_ header: String?) -> TimeInterval {
+        header.flatMap { TimeInterval($0.trimmingCharacters(in: .whitespaces)) }.map { max(1, $0) } ?? 5
     }
 
     static func message(in data: Data) -> String {
@@ -70,7 +93,7 @@ nonisolated struct WebAPI: Sendable {
     }
 
     private func all<Element>(_ path: String, query: [String: String] = [:], limit: Int = 2000) async throws -> [Element]
-        where Element: Decodable & Sendable & Hashable {
+        where Element: Codable & Sendable & Hashable {
         let page = { @Sendable (offset: Int) async throws -> Page<Element> in
             var paged = query
             paged["limit"] = "50"
@@ -83,7 +106,7 @@ nonisolated struct WebAPI: Sendable {
         var pages: [Int: [Element]] = [:]
         try await withThrowingTaskGroup(of: (Int, [Element]).self) { group in
             var waiting = offsets.makeIterator()
-            for _ in 0 ..< 4 {
+            for _ in 0 ..< 2 {
                 guard let offset = waiting.next() else { break }
                 group.addTask { (offset, try await page(offset).items) }
             }
@@ -95,6 +118,10 @@ nonisolated struct WebAPI: Sendable {
             }
         }
         return head.items + offsets.flatMap { pages[$0] ?? [] }
+    }
+
+    func head<Element: Codable & Sendable & Hashable>(_ type: Element.Type, _ path: String) async throws -> Page<Element> {
+        try await get(Page<Element>.self, path, query: ["limit": "1", "offset": "0"])
     }
 
     func playlists() async throws -> [Playlist] {
@@ -111,9 +138,19 @@ nonisolated struct WebAPI: Sendable {
         return saved.map(\.track)
     }
 
+    func likedHead() async throws -> LibraryMark {
+        let page = try await head(SavedTrack.self, "me/tracks")
+        return LibraryMark(total: page.total ?? 0, newest: page.items.first.map { "\($0.track.uri)@\($0.addedAt ?? "")" })
+    }
+
     func savedAlbums() async throws -> [Album] {
         let saved: [SavedAlbum] = try await all("me/albums", limit: 500)
         return saved.map(\.album)
+    }
+
+    func albumsHead() async throws -> LibraryMark {
+        let page = try await head(SavedAlbum.self, "me/albums")
+        return LibraryMark(total: page.total ?? 0, newest: page.items.first.map { "\($0.album.uri)@\($0.addedAt ?? "")" })
     }
 
     func album(id: String) async throws -> Album {
@@ -141,5 +178,34 @@ nonisolated struct WebAPI: Sendable {
 
     func setSaved(_ saved: Bool, uri: String) async throws {
         _ = try await send(saved ? "PUT" : "DELETE", "me/library", query: ["uris": uri])
+    }
+}
+
+
+actor RateGate {
+    static let shared = RateGate(defaults: .standard)
+    static let key = "spotifyRateLimitedUntil"
+
+    private var until: Date
+    private let defaults: UserDefaults?
+
+    init(defaults: UserDefaults? = nil) {
+        self.defaults = defaults
+        until = (defaults?.object(forKey: Self.key) as? Date) ?? .distantPast
+    }
+
+    func delay() -> TimeInterval {
+        max(0, until.timeIntervalSinceNow)
+    }
+
+    func hold(until date: Date) {
+        guard date > until else { return }
+        until = date
+        defaults?.set(date, forKey: Self.key)
+    }
+
+    func reset() {
+        until = .distantPast
+        defaults?.removeObject(forKey: Self.key)
     }
 }

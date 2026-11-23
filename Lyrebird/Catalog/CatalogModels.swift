@@ -1,24 +1,24 @@
 import Foundation
 
-nonisolated struct Artwork: Decodable, Sendable, Hashable {
+nonisolated struct Artwork: Codable, Sendable, Hashable {
     var url: URL
     var width: Int?
     var height: Int?
 }
 
-nonisolated struct Artist: Decodable, Sendable, Hashable {
+nonisolated struct Artist: Codable, Sendable, Hashable {
     var name: String
     var uri: String?
 }
 
-nonisolated struct AlbumRef: Decodable, Sendable, Hashable {
+nonisolated struct AlbumRef: Codable, Sendable, Hashable {
     var id: String?
     var name: String
     var uri: String?
     var images: [Artwork]?
 }
 
-nonisolated struct Track: Decodable, Sendable, Hashable, Identifiable {
+nonisolated struct Track: Codable, Sendable, Hashable, Identifiable {
     var uri: String
     var name: String
     var durationMs: Int
@@ -33,7 +33,7 @@ nonisolated struct Track: Decodable, Sendable, Hashable, Identifiable {
     var canPlay: Bool { isLocal != true && isPlayable != false }
 }
 
-nonisolated struct Album: Decodable, Sendable, Hashable, Identifiable {
+nonisolated struct Album: Codable, Sendable, Hashable, Identifiable {
     var id: String
     var name: String
     var uri: String
@@ -48,7 +48,7 @@ nonisolated struct Album: Decodable, Sendable, Hashable, Identifiable {
     var reference: AlbumRef { AlbumRef(id: id, name: name, uri: uri, images: images) }
 }
 
-nonisolated struct Playlist: Decodable, Sendable, Hashable, Identifiable {
+nonisolated struct Playlist: Codable, Sendable, Hashable, Identifiable {
     var id: String
     var name: String
     var uri: String
@@ -56,25 +56,32 @@ nonisolated struct Playlist: Decodable, Sendable, Hashable, Identifiable {
     var images: [Artwork]?
     var owner: Owner?
     var items: Count?
+    var snapshotId: String?
+    var collaborative: Bool?
 
-    struct Owner: Decodable, Sendable, Hashable {
+    struct Owner: Codable, Sendable, Hashable {
+        var id: String?
         var displayName: String?
     }
 
-    struct Count: Decodable, Sendable, Hashable {
+    struct Count: Codable, Sendable, Hashable {
         var total: Int?
     }
 }
 
-nonisolated struct Lenient<Value: Decodable & Sendable & Hashable>: Decodable, Sendable, Hashable {
+nonisolated struct Lenient<Value: Codable & Sendable & Hashable>: Codable, Sendable, Hashable {
     var value: Value?
 
     init(from decoder: any Decoder) throws {
         value = try? Value(from: decoder)
     }
+
+    func encode(to encoder: any Encoder) throws {
+        try value.encode(to: encoder)
+    }
 }
 
-nonisolated struct Page<Element: Decodable & Sendable & Hashable>: Decodable, Sendable, Hashable {
+nonisolated struct Page<Element: Codable & Sendable & Hashable>: Codable, Sendable, Hashable {
     var items: [Element]
     var total: Int?
     var next: String?
@@ -95,21 +102,30 @@ nonisolated struct Page<Element: Decodable & Sendable & Hashable>: Decodable, Se
         total = try values.decodeIfPresent(Int.self, forKey: .total)
         next = try values.decodeIfPresent(String.self, forKey: .next)
     }
+
+    func encode(to encoder: any Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(items, forKey: .items)
+        try values.encodeIfPresent(total, forKey: .total)
+        try values.encodeIfPresent(next, forKey: .next)
+    }
 }
 
-nonisolated struct PlaylistEntry: Decodable, Sendable, Hashable {
+nonisolated struct PlaylistEntry: Codable, Sendable, Hashable {
     var item: Track
 }
 
-nonisolated struct SavedTrack: Decodable, Sendable, Hashable {
+nonisolated struct SavedTrack: Codable, Sendable, Hashable {
+    var addedAt: String?
     var track: Track
 }
 
-nonisolated struct SavedAlbum: Decodable, Sendable, Hashable {
+nonisolated struct SavedAlbum: Codable, Sendable, Hashable {
+    var addedAt: String?
     var album: Album
 }
 
-nonisolated struct SearchResults: Decodable, Sendable, Hashable {
+nonisolated struct SearchResults: Codable, Sendable, Hashable {
     var tracks: Page<Track>?
     var albums: Page<Album>?
     var playlists: Page<Playlist>?

@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		0423A1E94DD07338F4AE32AB /* SoloistTap.swift in Sources */ = {isa = PBXBuildFile; fileRef = AED6EF2DE5DB327A0CF5AA73 /* SoloistTap.swift */; };
 		05E5CC57AD6B2353FF5E2DEB /* LoopbackRedirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = F422B4F05DA91DA781C52ECA /* LoopbackRedirect.swift */; };
+		06CB601CE3C139DD323577B3 /* LibraryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B37F821ACD8CB3E9F8186C4B /* LibraryStore.swift */; };
 		083B41823A7D525E5EA3DFA5 /* Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 036D8BE3D37AAF1C98E61410 /* Motion.swift */; };
 		0FD87FAC65FCA63601A35C9C /* WebAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 733F634169C0806ACF1379DC /* WebAPI.swift */; };
 		187AF6DD3750EC1DE513CC42 /* SpotifyAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FDCE9A76F1A1C08D96E2858 /* SpotifyAccount.swift */; };
@@ -71,6 +72,7 @@
 		9B27AA7E90270001C8A73253 /* LyrebirdTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyrebirdTests.swift; sourceTree = "<group>"; };
 		9B8712B2ADE11A8F64BC4C85 /* MosaicPipelines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MosaicPipelines.swift; sourceTree = "<group>"; };
 		AED6EF2DE5DB327A0CF5AA73 /* SoloistTap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoloistTap.swift; sourceTree = "<group>"; };
+		B37F821ACD8CB3E9F8186C4B /* LibraryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryStore.swift; sourceTree = "<group>"; };
 		B38978341B2707AACDFA45AE /* SoloistProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoloistProtocol.swift; sourceTree = "<group>"; };
 		BE2F8FC16DE2EC165F8AE091 /* Accent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Accent.swift; sourceTree = "<group>"; };
 		BF5B38A6BDE8B1346060E8AA /* MosaicRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MosaicRenderer.swift; sourceTree = "<group>"; };
@@ -168,6 +170,7 @@
 			isa = PBXGroup;
 			children = (
 				40C37A33889326947DB2B54A /* CatalogModels.swift */,
+				B37F821ACD8CB3E9F8186C4B /* LibraryStore.swift */,
 				733F634169C0806ACF1379DC /* WebAPI.swift */,
 			);
 			path = Catalog;
@@ -297,6 +300,7 @@
 				88DB867031FFC5E9BFE3F8D5 /* CollectionView.swift in Sources */,
 				7A826B1D2B4EFAB428708F57 /* FilePulse.swift in Sources */,
 				E182E83350E341751A6621CC /* Keychain.swift in Sources */,
+				06CB601CE3C139DD323577B3 /* LibraryStore.swift in Sources */,
 				05E5CC57AD6B2353FF5E2DEB /* LoopbackRedirect.swift in Sources */,
 				9A3A213A51660097D35D296C /* LyrebirdApp.swift in Sources */,
 				DC18EF60BDC1135498ECBFEC /* Mosaic.metal in Sources */,
