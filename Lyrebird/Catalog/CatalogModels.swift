@@ -185,3 +185,8 @@ nonisolated extension Sequence<Artwork> {
         return (sorted.first { ($0.width ?? 0) >= wanted } ?? sorted.last)?.url
     }
 }
+
+nonisolated struct Profile: Codable, Sendable, Hashable {
+    var id: String
+    var displayName: String?
+}

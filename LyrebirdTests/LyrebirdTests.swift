@@ -700,3 +700,51 @@ import Testing
         #expect(await gate.delay() == 0)
     }
 }
+
+@Suite struct EditingTests {
+    static func apply(_ plan: [AppModel.Move], to order: [String]) -> [String] {
+        var order = order
+        for step in plan {
+            let item = order.remove(at: step.from)
+            order.insert(item, at: step.from < step.before ? step.before - 1 : step.before)
+        }
+        return order
+    }
+
+    @Test(arguments: [
+        (["b"], "e", ["a", "c", "d", "b", "e"]),
+        (["d"], "b", ["a", "d", "b", "c", "e"]),
+        (["b", "d"], "e", ["a", "c", "b", "d", "e"]),
+        (["a", "e"], "c", ["b", "a", "e", "c", "d"]),
+        (["b"], nil, ["a", "c", "d", "e", "b"]),
+        (["c"], "d", ["a", "b", "c", "d", "e"]),
+    ] as [([String], String?, [String])])
+    func `reorder plans match what Spotify will do with each range move`(moving: [String], before: String?, expected: [String]) {
+        let order = ["a", "b", "c", "d", "e"]
+        let plan = AppModel.moves(of: moving, before: before, in: order)
+        #expect(Self.apply(plan, to: order) == expected)
+        if order == expected { #expect(plan.isEmpty) }
+    }
+
+    @Test func `the granted scope survives a refresh that omits it`() {
+        let first = TokenResponse(accessToken: "a", refreshToken: "r", expiresIn: 3600, scope: "playlist-modify-private user-library-read")
+        let refreshed = TokenResponse(accessToken: "b", refreshToken: nil, expiresIn: 3600, scope: nil)
+        let tokens = refreshed.tokens(keeping: "r", scope: first.tokens(keeping: nil)?.scope)
+        #expect(tokens?.scope == "playlist-modify-private user-library-read")
+        #expect(tokens?.refresh == "r")
+    }
+
+    @Test func `the playing item becomes a likeable track`() throws {
+        let json = """
+        {"uri":"spotify:track:t","entity_type":"track","decorations":{"identity":{"name":"Song"},"parent":{"entity":{"uri":"spotify:album:al","decorations":{"identity":{"name":"Album"}}}},"creators":[{"entity":{"uri":"spotify:artist:ar","decorations":{"identity":{"name":"Artist"}}}}],"playback":{"duration_ms":1234}}}
+        """
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let item = try decoder.decode(PlayableItem.self, from: Data(json.utf8))
+        let track = item.track
+        #expect(track.uri == "spotify:track:t")
+        #expect(track.album?.id == "al")
+        #expect(track.artists.first?.uri == "spotify:artist:ar")
+        #expect(track.durationMs == 1234)
+    }
+}

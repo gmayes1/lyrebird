@@ -10,7 +10,7 @@ struct RootView: View {
     private static let sidebarWidth: CGFloat = 220
     private static let gap: CGFloat = 10
     private static let sleeveWidth: CGFloat = 288
-    private static let mainMinWidth: CGFloat = 520
+    private static let mainMinWidth: CGFloat = 600
 
     @State private var mainWidth: CGFloat = 700
 
@@ -148,6 +148,7 @@ struct RootView: View {
         }
         .task(id: model.query) { await model.search() }
         .asyncImageURLSession(ArtworkCache.session)
+        .modifier(PlaylistPrompts())
         .frame(minWidth: minimumWidth, minHeight: 560)
         .background {
             MosaicView(artwork: cover, isPlaying: model.player.isPlaying && movingSleeve, pulse: beatSync ? model.pulse : nil)
@@ -185,7 +186,7 @@ struct Sidebar: View {
                         entry("Search", symbol: "magnifyingglass").tag(Shelf.search)
                     }
                 }
-                Section("Playlists") {
+                Section {
                     ForEach(model.playlists) { playlist in
                         Label {
                             Text(playlist.name.isEmpty ? "Untitled" : playlist.name)
@@ -194,6 +195,23 @@ struct Sidebar: View {
                             ArtworkView(url: playlist.images?.best(for: 40), side: 18)
                         }
                         .tag(Shelf.playlist(playlist))
+                        .contextMenu {
+                            if model.canEdit(playlist) {
+                                Button("Rename…") { model.prompt = .rename(playlist) }
+                                Button("Delete Playlist…", role: .destructive) { model.deleting = playlist }
+                            } else {
+                                Button("Remove from Library", role: .destructive) { model.deleting = playlist }
+                            }
+                        }
+                    }
+                } header: {
+                    HStack {
+                        Text("Playlists")
+                        Spacer()
+                        Button("New Playlist", systemImage: "plus") { model.prompt = .create([]) }
+                            .labelStyle(.iconOnly)
+                            .buttonStyle(PressStyle())
+                            .help("New Playlist")
                     }
                 }
             }
@@ -208,6 +226,7 @@ struct Sidebar: View {
                     ProgressView().controlSize(.small).padding(8)
                 }
             }
+            ReconnectCard()
         }
     }
 

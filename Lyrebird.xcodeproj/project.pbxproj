@@ -37,6 +37,7 @@
 		E182E83350E341751A6621CC /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = F685D2DBD986FBFFE805F8EC /* Keychain.swift */; };
 		ECFFD7BDC3A99EBF459D4760 /* Accent.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE2F8FC16DE2EC165F8AE091 /* Accent.swift */; };
 		F1C506055D36D4A457608312 /* SetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C524C4CF01C09952C8B7C1D /* SetupView.swift */; };
+		F3797F5D4CA96DEB007F6A6D /* LibraryControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEE59B4E42D9D6EC6325B9A3 /* LibraryControls.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -75,6 +76,7 @@
 		B37F821ACD8CB3E9F8186C4B /* LibraryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryStore.swift; sourceTree = "<group>"; };
 		B38978341B2707AACDFA45AE /* SoloistProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoloistProtocol.swift; sourceTree = "<group>"; };
 		BE2F8FC16DE2EC165F8AE091 /* Accent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Accent.swift; sourceTree = "<group>"; };
+		BEE59B4E42D9D6EC6325B9A3 /* LibraryControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryControls.swift; sourceTree = "<group>"; };
 		BF5B38A6BDE8B1346060E8AA /* MosaicRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MosaicRenderer.swift; sourceTree = "<group>"; };
 		BFED61A04D0D5C8BE56F5BF5 /* PlayerModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerModel.swift; sourceTree = "<group>"; };
 		D9A9FABEEE7A973F6EB1C095 /* PKCE.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PKCE.swift; sourceTree = "<group>"; };
@@ -90,6 +92,7 @@
 			isa = PBXGroup;
 			children = (
 				47D68F02A754C473EC4CE71E /* CollectionView.swift */,
+				BEE59B4E42D9D6EC6325B9A3 /* LibraryControls.swift */,
 				036D8BE3D37AAF1C98E61410 /* Motion.swift */,
 				FCDB456AF126DA8F8811FC8C /* RootView.swift */,
 				2C524C4CF01C09952C8B7C1D /* SetupView.swift */,
@@ -300,6 +303,7 @@
 				88DB867031FFC5E9BFE3F8D5 /* CollectionView.swift in Sources */,
 				7A826B1D2B4EFAB428708F57 /* FilePulse.swift in Sources */,
 				E182E83350E341751A6621CC /* Keychain.swift in Sources */,
+				F3797F5D4CA96DEB007F6A6D /* LibraryControls.swift in Sources */,
 				06CB601CE3C139DD323577B3 /* LibraryStore.swift in Sources */,
 				05E5CC57AD6B2353FF5E2DEB /* LoopbackRedirect.swift in Sources */,
 				9A3A213A51660097D35D296C /* LyrebirdApp.swift in Sources */,

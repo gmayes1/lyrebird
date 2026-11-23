@@ -20,6 +20,7 @@ nonisolated struct LibrarySnapshot: Codable, Sendable, Equatable {
     var liked: [Track]?
     var likedMark: LibraryMark?
     var playlistTracks: [String: CachedTracks] = [:]
+    var profile: Profile?
 }
 
 nonisolated enum LibraryStore {

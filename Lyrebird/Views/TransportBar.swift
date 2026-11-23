@@ -27,12 +27,17 @@ struct TransportBar: View {
                     .id(player.item?.uri)
                     .transition(Motion.riseTransition(reduce: reduce))
                 }
+                .frame(minWidth: 90, alignment: .leading)
+                .layoutPriority(1)
                 .animation(Motion.swap, value: player.item?.uri)
+                if let item = player.item {
+                    LikeButton(track: item.track)
+                }
             }
             .padding(6)
             .padding(.trailing, 10)
             .glassEffect(.regular.interactive(), in: .capsule)
-            .frame(minWidth: 110, maxWidth: .infinity, alignment: .leading)
+            .frame(minWidth: 190, maxWidth: .infinity, alignment: .leading)
 
             VStack(spacing: 4) {
                 HStack(spacing: 18) {

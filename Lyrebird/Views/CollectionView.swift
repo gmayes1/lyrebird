@@ -8,10 +8,25 @@ struct CollectionView: View {
 
     @Environment(AppModel.self) private var model
     var source: Source
-    @State private var collection: Collection?
     @State private var isLoading = true
     @State private var selection: Set<TrackEntry.ID> = []
     @State private var revealed = false
+
+    private var key: String? {
+        switch source {
+        case let .shelf(shelf): AppModel.key(for: shelf)
+        case let .album(album): album.uri
+        }
+    }
+
+    private var collection: Collection? {
+        key.flatMap { model.collections[$0] }
+    }
+
+    private var playlist: Playlist? {
+        guard case let .shelf(.playlist(playlist)) = source else { return nil }
+        return model.playlists.first { $0.id == playlist.id } ?? playlist
+    }
 
     var body: some View {
         Group {
@@ -27,15 +42,24 @@ struct CollectionView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .listRowSeparator(.hidden)
                     }
-                    ForEach(collection.entries) { entry in
-                        TrackRow(number: entry.number, track: entry.track, showsAlbum: collection.uri?.contains(":album:") != true)
-                            .listRowSeparator(.hidden)
-                            .reveal(entry.number, shown: revealed)
+                    if let playlist, model.canReorder(playlist) {
+                        ForEach(collection.entries) { entry in row(entry, in: collection) }
+                            .reorderable()
+                    } else {
+                        ForEach(collection.entries) { entry in row(entry, in: collection) }
                     }
                 }
                 .listStyle(.inset)
                 .scrollContentBackground(.hidden)
                 .environment(\.defaultMinListRowHeight, 24)
+                .reorderContainer(for: TrackEntry.self) { difference in
+                    guard let playlist else { return }
+                    let target: TrackEntry.ID? = switch difference.destination.position {
+                    case let .before(id): id
+                    case .end: nil
+                    }
+                    Task { await model.move(difference.sources, before: target, in: playlist) }
+                }
                 .task { revealed = true }
                 .contextMenu(forSelectionType: TrackEntry.ID.self) { ids in
                     let chosen = Self.tracks(ids, in: collection)
@@ -43,6 +67,15 @@ struct CollectionView: View {
                         Button("Play") { model.play(first, in: collection) }
                         Button(chosen.count == 1 ? "Add to Queue" : "Add \(chosen.count) to Queue") {
                             chosen.forEach { model.player.enqueue(uri: $0.uri) }
+                        }
+                        Divider()
+                        TrackMenu(tracks: chosen)
+                        if let playlist, model.canEdit(playlist) {
+                            Divider()
+                            Button(chosen.count == 1 ? "Remove from This Playlist" : "Remove \(chosen.count) from This Playlist", role: .destructive) {
+                                let entries = collection.entries.filter { ids.contains($0.id) }
+                                Task { await model.remove(entries, from: playlist) }
+                            }
                         }
                     }
                 } primaryAction: { ids in
@@ -64,13 +97,23 @@ struct CollectionView: View {
         }
         .navigationTitle(collection?.title ?? "")
         .task(id: source) {
+            guard collection == nil else {
+                isLoading = false
+                return
+            }
             isLoading = true
-            collection = switch source {
-            case let .shelf(shelf): await model.collection(for: shelf)
-            case let .album(album): await model.collection(for: album)
+            switch source {
+            case let .shelf(shelf): _ = await model.collection(for: shelf)
+            case let .album(album): _ = await model.collection(for: album)
             }
             isLoading = false
         }
+    }
+
+    private func row(_ entry: TrackEntry, in collection: Collection) -> some View {
+        TrackRow(number: entry.number, track: entry.track, showsAlbum: collection.uri?.contains(":album:") != true)
+            .listRowSeparator(.hidden)
+            .reveal(entry.number, shown: revealed)
     }
 
     private func header(_ collection: Collection) -> some View {
@@ -120,6 +163,7 @@ struct TrackRow: View {
     var number: Int
     var track: Track
     var showsAlbum = true
+    @State private var hovering = false
 
     private var isCurrent: Bool {
         model.player.item?.uri == track.uri
@@ -158,11 +202,14 @@ struct TrackRow: View {
                     .foregroundStyle(.tertiary)
                     .frame(maxWidth: 240, alignment: .leading)
             }
+            LikeButton(track: track)
+                .opacity(model.isLiked(track.uri) || hovering ? 1 : 0)
             Text(Duration.milliseconds(track.durationMs), format: .time(pattern: .minuteSecond))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
                 .frame(width: 40, alignment: .trailing)
         }
+        .onHover { hovering = $0 }
         .font(.callout)
         .lineLimit(1)
         .opacity(track.canPlay ? 1 : 0.4)
@@ -314,6 +361,8 @@ struct SearchView: View {
                 Button(chosen.count == 1 ? "Add to Queue" : "Add \(chosen.count) to Queue") {
                     chosen.forEach { model.player.enqueue(uri: $0.uri) }
                 }
+                Divider()
+                TrackMenu(tracks: chosen)
             }
         } primaryAction: { ids in
             if let first = tracks.first(where: { ids.contains($0.id) }) {

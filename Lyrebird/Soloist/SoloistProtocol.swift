@@ -312,3 +312,19 @@ nonisolated struct SoloistCommand: Encodable, Sendable, Equatable {
         return String(decoding: try encoder.encode(self), as: UTF8.self)
     }
 }
+
+nonisolated extension PlayableItem {
+    var track: Track {
+        let albumID = parent?.uri?.split(separator: ":").last.map(String.init)
+        return Track(
+            uri: uri,
+            name: name,
+            durationMs: durationMs ?? 0,
+            explicit: isExplicit,
+            artists: creators.map { Artist(name: $0.name, uri: $0.uri) },
+            album: parent.map { AlbumRef(id: albumID, name: $0.name, uri: $0.uri, images: covers.map { Artwork(url: $0.url, width: nil, height: nil) }) },
+            isLocal: false,
+            isPlayable: true
+        )
+    }
+}

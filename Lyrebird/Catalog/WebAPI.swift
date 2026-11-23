@@ -171,6 +171,56 @@ nonisolated struct WebAPI: Sendable {
         _ = try await send("PUT", "me/player/play", query: ["device_id": device], body: encoder.encode(request))
     }
 
+    private static func json(_ value: some Encodable) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.keyEncodingStrategy = .convertToSnakeCase
+        return try encoder.encode(value)
+    }
+
+    private struct Snapshot: Decodable { var snapshotId: String }
+
+    func me() async throws -> Profile {
+        try await get(Profile.self, "me")
+    }
+
+    func addItems(_ uris: [String], to playlist: String) async throws -> String {
+        struct Body: Encodable { var uris: [String] }
+        var snapshot = ""
+        for chunk in stride(from: 0, to: uris.count, by: 100) {
+            let data = try await send("POST", "playlists/\(playlist)/items", body: Self.json(Body(uris: Array(uris[chunk ..< min(uris.count, chunk + 100)]))))
+            snapshot = try Self.decode(Snapshot.self, from: data).snapshotId
+        }
+        return snapshot
+    }
+
+    func removeItems(_ uris: [String], from playlist: String, snapshot: String?) async throws -> String {
+        struct Item: Encodable { var uri: String }
+        struct Body: Encodable { var items: [Item]; var snapshotId: String? }
+        let data = try await send("DELETE", "playlists/\(playlist)/items", body: Self.json(Body(items: uris.map(Item.init), snapshotId: snapshot)))
+        return try Self.decode(Snapshot.self, from: data).snapshotId
+    }
+
+    func moveItems(in playlist: String, from start: Int, count: Int, before insert: Int, snapshot: String?) async throws -> String {
+        struct Body: Encodable { var rangeStart: Int; var insertBefore: Int; var rangeLength: Int; var snapshotId: String? }
+        let data = try await send("PUT", "playlists/\(playlist)/items", body: Self.json(Body(rangeStart: start, insertBefore: insert, rangeLength: count, snapshotId: snapshot)))
+        return try Self.decode(Snapshot.self, from: data).snapshotId
+    }
+
+    func createPlaylist(named name: String) async throws -> Playlist {
+        struct Body: Encodable { var name: String; var `public`: Bool; var description: String }
+        let data = try await send("POST", "me/playlists", body: Self.json(Body(name: name, public: false, description: "")))
+        return try Self.decode(Playlist.self, from: data)
+    }
+
+    func rename(_ playlist: String, to name: String) async throws {
+        struct Body: Encodable { var name: String }
+        _ = try await send("PUT", "playlists/\(playlist)", body: Self.json(Body(name: name)))
+    }
+
+    func removeFromLibrary(_ uri: String) async throws {
+        _ = try await send("DELETE", "me/library", query: ["uris": uri])
+    }
+
     func contains(uris: [String]) async throws -> [Bool] {
         guard !uris.isEmpty else { return [] }
         return try await get([Bool].self, "me/library/contains", query: ["uris": uris.prefix(40).joined(separator: ",")])

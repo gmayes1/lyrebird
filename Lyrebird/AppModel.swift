@@ -42,10 +42,36 @@ final class AppModel {
 
     var query = ""
 
-    @ObservationIgnored private var collections: [String: Collection] = [:]
+    private(set) var collections: [String: Collection] = [:]
+    private(set) var likedURIs: Set<String> = []
+    private(set) var profile: Profile?
+    private(set) var editing: Set<String> = []
+    var prompt: PlaylistPrompt?
+    var deleting: Playlist?
     @ObservationIgnored private var snapshot = LibrarySnapshot()
     @ObservationIgnored private var saving: Task<Void, Never>?
     static let libraryFreshness: TimeInterval = 15 * 60
+
+    var editablePlaylists: [Playlist] {
+        playlists.filter(canEdit)
+    }
+
+    func canEdit(_ playlist: Playlist) -> Bool {
+        guard let me = profile?.id else { return false }
+        return playlist.owner?.id == me || playlist.collaborative == true
+    }
+
+    func isLiked(_ uri: String) -> Bool {
+        likedURIs.contains(uri)
+    }
+
+    static func key(for shelf: Shelf) -> String? {
+        switch shelf {
+        case .liked: "liked"
+        case let .playlist(playlist): playlist.uri
+        case .albums, .search: nil
+        }
+    }
     @ObservationIgnored private var deviceID: String?
     @ObservationIgnored private lazy var bridge = NowPlayingBridge(player: engine.player)
     @ObservationIgnored private let log = Logger(subsystem: "com.maderastudios.lyrebird", category: "app")
@@ -143,6 +169,11 @@ final class AppModel {
         isLoadingLibrary = true
         defer { isLoadingLibrary = false }
         do {
+            if profile == nil {
+                let me = try await api.me()
+                profile = me
+                snapshot.profile = me
+            }
             let lists = try await api.playlists()
             let present = Set(lists.map(\.id))
             for playlist in lists {
@@ -172,6 +203,9 @@ final class AppModel {
             }
             snapshot.saved = .now
             persist()
+            if collections["liked"] == nil {
+                _ = await collection(for: .liked)
+            }
             lastFailure = nil
             log.notice("Library refreshed: \(lists.count) playlists, \(self.albums.count) albums, liked \(likedMark.total)")
         } catch {
@@ -185,7 +219,9 @@ final class AppModel {
         albums = cached.albums
         if let liked = cached.liked {
             collections["liked"] = Self.likedCollection(liked)
+            likedURIs = Set(liked.map(\.uri))
         }
+        profile = cached.profile
         for playlist in cached.playlists {
             if let tracks = cached.playlistTracks[playlist.id] {
                 collections[playlist.uri] = Self.collection(playlist, tracks: tracks.tracks, listable: tracks.listable)
@@ -233,6 +269,7 @@ final class AppModel {
             case .liked:
                 let tracks = try await api.likedTracks()
                 snapshot.liked = tracks
+                likedURIs = Set(tracks.map(\.uri))
                 loaded = Self.likedCollection(tracks)
             case let .playlist(playlist):
                 let tracks = try await api.tracks(inPlaylist: playlist.id)
@@ -354,8 +391,206 @@ final class AppModel {
         playlists = []
         albums = []
         collections = [:]
+        likedURIs = []
+        profile = nil
         snapshot = LibrarySnapshot()
         LibraryStore.clear()
         results = SearchResults()
+    }
+
+    func setLiked(_ liked: Bool, _ track: Track) async {
+        guard liked != isLiked(track.uri) else { return }
+        let before = collections["liked"]
+        apply(liked: liked, track)
+        do {
+            try await api.setSaved(liked, uri: track.uri)
+            snapshot.likedMark = try? await api.likedHead()
+            persist()
+            lastFailure = nil
+        } catch {
+            collections["liked"] = before
+            snapshot.liked = before?.tracks
+            if liked { likedURIs.remove(track.uri) } else { likedURIs.insert(track.uri) }
+            lastFailure = error.localizedDescription
+        }
+    }
+
+    private func apply(liked: Bool, _ track: Track) {
+        var tracks = collections["liked"]?.tracks ?? snapshot.liked ?? []
+        if liked {
+            likedURIs.insert(track.uri)
+            tracks.insert(track, at: 0)
+        } else {
+            likedURIs.remove(track.uri)
+            tracks.removeAll { $0.uri == track.uri }
+        }
+        if collections["liked"] != nil || snapshot.liked != nil {
+            snapshot.liked = tracks
+            collections["liked"] = Self.likedCollection(tracks)
+        }
+    }
+
+    func add(_ tracks: [Track], to playlist: Playlist) async {
+        guard !tracks.isEmpty else { return }
+        editing.insert(playlist.id)
+        defer { editing.remove(playlist.id) }
+        do {
+            let revision = try await api.addItems(tracks.map(\.uri), to: playlist.id)
+            update(playlist.id) { cached in
+                cached.tracks += tracks
+                cached.snapshot = revision
+            }
+            lastFailure = nil
+        } catch {
+            lastFailure = error.localizedDescription
+        }
+    }
+
+    func remove(_ entries: [TrackEntry], from playlist: Playlist) async {
+        guard !entries.isEmpty, let current = collections[playlist.uri] else { return }
+        let uris = Array(Set(entries.map(\.track.uri)))
+        editing.insert(playlist.id)
+        defer { editing.remove(playlist.id) }
+        update(playlist.id) { cached in cached.tracks.removeAll { uris.contains($0.uri) } }
+        do {
+            let revision = try await api.removeItems(uris, from: playlist.id, snapshot: snapshotID(of: playlist))
+            update(playlist.id) { $0.snapshot = revision }
+            lastFailure = nil
+        } catch {
+            collections[playlist.uri] = current
+            update(playlist.id) { $0.tracks = current.tracks }
+            lastFailure = error.localizedDescription
+        }
+    }
+
+    func canReorder(_ playlist: Playlist) -> Bool {
+        guard canEdit(playlist), let cached = collections[playlist.uri] else { return false }
+        return playlist.items?.total == cached.tracks.count
+    }
+
+    func move(_ ids: [TrackEntry.ID], before target: TrackEntry.ID?, in playlist: Playlist) async {
+        guard let current = collections[playlist.uri], canReorder(playlist) else { return }
+        var entries = current.entries
+        let plan = Self.moves(of: ids, before: target, in: entries.map(\.id))
+        guard !plan.isEmpty else { return }
+        for step in plan {
+            let moving = entries.remove(at: step.from)
+            entries.insert(moving, at: step.from < step.before ? step.before - 1 : step.before)
+        }
+        editing.insert(playlist.id)
+        defer { editing.remove(playlist.id) }
+        update(playlist.id) { $0.tracks = entries.map(\.track) }
+        do {
+            var revision = snapshotID(of: playlist)
+            for step in plan {
+                revision = try await api.moveItems(in: playlist.id, from: step.from, count: 1, before: step.before, snapshot: revision)
+            }
+            update(playlist.id) { $0.snapshot = revision }
+            lastFailure = nil
+        } catch {
+            collections[playlist.uri] = current
+            update(playlist.id) { $0.tracks = current.tracks }
+            lastFailure = error.localizedDescription
+        }
+    }
+
+    nonisolated struct Move: Equatable {
+        var from: Int
+        var before: Int
+    }
+
+    nonisolated static func moves(of ids: [String], before target: String?, in order: [String]) -> [Move] {
+        var order = order
+        let moving = order.filter { ids.contains($0) }
+        guard !moving.isEmpty else { return [] }
+        var plan: [Move] = []
+        var anchor: String? = target
+        for id in moving.reversed() {
+            guard let from = order.firstIndex(of: id) else { continue }
+            let before = anchor.flatMap { order.firstIndex(of: $0) } ?? order.count
+            if before != from, before != from + 1 {
+                plan.append(Move(from: from, before: before))
+                order.remove(at: from)
+                order.insert(id, at: from < before ? before - 1 : before)
+            }
+            anchor = id
+        }
+        return plan
+    }
+
+    func createPlaylist(named name: String, adding tracks: [Track] = []) async {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        do {
+            var made = try await api.createPlaylist(named: trimmed)
+            if made.owner?.id == nil { made.owner = Playlist.Owner(id: profile?.id, displayName: profile?.displayName) }
+            playlists.insert(made, at: 0)
+            snapshot.playlists = playlists
+            collections[made.uri] = Self.collection(made, tracks: [], listable: true)
+            snapshot.playlistTracks[made.id] = CachedTracks(snapshot: made.snapshotId, tracks: [], listable: true)
+            persist()
+            if !tracks.isEmpty { await add(tracks, to: made) }
+            lastFailure = nil
+        } catch {
+            lastFailure = error.localizedDescription
+        }
+    }
+
+    func rename(_ playlist: Playlist, to name: String) async {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed != playlist.name,
+              let index = playlists.firstIndex(where: { $0.id == playlist.id }) else { return }
+        let before = playlists
+        playlists[index].name = trimmed
+        snapshot.playlists = playlists
+        if var cached = collections[playlist.uri] {
+            cached.title = trimmed
+            collections[playlist.uri] = cached
+        }
+        do {
+            try await api.rename(playlist.id, to: trimmed)
+            persist()
+            lastFailure = nil
+        } catch {
+            playlists = before
+            snapshot.playlists = before
+            lastFailure = error.localizedDescription
+        }
+    }
+
+    func delete(_ playlist: Playlist) async {
+        let before = playlists
+        playlists.removeAll { $0.id == playlist.id }
+        snapshot.playlists = playlists
+        do {
+            try await api.removeFromLibrary(playlist.uri)
+            collections[playlist.uri] = nil
+            snapshot.playlistTracks[playlist.id] = nil
+            persist()
+            lastFailure = nil
+        } catch {
+            playlists = before
+            snapshot.playlists = before
+            lastFailure = error.localizedDescription
+        }
+    }
+
+    private func snapshotID(of playlist: Playlist) -> String? {
+        snapshot.playlistTracks[playlist.id]?.snapshot ?? playlists.first { $0.id == playlist.id }?.snapshotId
+    }
+
+    private func update(_ playlistID: String, _ change: (inout CachedTracks) -> Void) {
+        guard let index = playlists.firstIndex(where: { $0.id == playlistID }) else { return }
+        let playlist = playlists[index]
+        var cached = snapshot.playlistTracks[playlistID] ?? CachedTracks(snapshot: playlist.snapshotId, tracks: collections[playlist.uri]?.tracks ?? [], listable: true)
+        change(&cached)
+        snapshot.playlistTracks[playlistID] = cached
+        if let revision = cached.snapshot {
+            playlists[index].snapshotId = revision
+            snapshot.playlists = playlists
+        }
+        playlists[index].items = Playlist.Count(total: cached.tracks.count)
+        collections[playlist.uri] = Self.collection(playlists[index], tracks: cached.tracks, listable: cached.listable)
+        persist()
     }
 }
