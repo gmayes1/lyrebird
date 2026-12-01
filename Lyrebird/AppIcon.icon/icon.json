@@ -1,26 +1,43 @@
 {
   "fill": {
     "linear-gradient": [
-      "srgb:0.16078,0.07059,0.21961,1.00000",
-      "srgb:0.03137,0.05490,0.16078,1.00000"
+      "srgb:0.25098,0.33333,0.85098,1.00000",
+      "srgb:0.09804,0.10980,0.40000,1.00000"
     ]
   },
   "groups": [
     {
       "layers": [
         {
-          "glass": false,
+          "glass": true,
           "image-name": "Bird.svg",
           "name": "Bird"
         }
       ],
       "shadow": {
         "kind": "neutral",
-        "opacity": 0.5
+        "opacity": 0.45
       },
       "translucency": {
         "enabled": false,
-        "value": 0.0
+        "value": 0
+      }
+    },
+    {
+      "layers": [
+        {
+          "glass": true,
+          "image-name": "Strings.svg",
+          "name": "Strings"
+        }
+      ],
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.15
       }
     },
     {
@@ -36,25 +53,8 @@
         "opacity": 0.6
       },
       "translucency": {
-        "enabled": true,
-        "value": 0.2
-      }
-    },
-    {
-      "layers": [
-        {
-          "glass": true,
-          "image-name": "Strings.svg",
-          "name": "Strings"
-        }
-      ],
-      "shadow": {
-        "kind": "neutral",
-        "opacity": 0.4
-      },
-      "translucency": {
-        "enabled": true,
-        "value": 0.35
+        "enabled": false,
+        "value": 0
       }
     },
     {
