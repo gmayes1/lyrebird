@@ -428,6 +428,10 @@ import UniformTypeIdentifiers
 
 
 @Suite struct PulseTests {
+    nonisolated static let audio = ProcessInfo.processInfo.environment["LYREBIRD_AUDIO_DIR"] ?? "syrinx/out"
+
+    nonisolated static func audioPath(_ name: String) -> String { "\(audio)/\(name)" }
+
     static let rate = 48000.0
 
     static func clicks(bpm: Double, seconds: Double, offset: Double = 0.25, noise: Float = 0.002) -> [Float] {
@@ -535,9 +539,9 @@ import UniformTypeIdentifiers
         [cascadeBeat, cascadeAccent, cascadeBeat * 2].first { abs(60 / $0 - bpm) / bpm < 0.025 }
     }
 
-    @Test(.enabled(if: FileManager.default.fileExists(atPath: "syrinx/out/cascade.clock.wav")))
+    @Test(.enabled(if: FileManager.default.fileExists(atPath: PulseTests.audioPath("cascade.clock.wav"))))
     func `the cascade clock locks to its beat or its dotted-eighth accent`() throws {
-        let (samples, rate) = try Self.monoSamples(of: URL(filePath: "syrinx/out/cascade.clock.wav"), from: 120, seconds: 60)
+        let (samples, rate) = try Self.monoSamples(of: URL(filePath: Self.audioPath("cascade.clock.wav")), from: 120, seconds: 60)
         let reading = Self.analyze(samples, sampleRate: rate, start: 1120).reading
         let found = try #require(reading.bpm)
         let period = try #require(Self.cascadeGrid(for: found), "found \(found) BPM")
@@ -545,9 +549,9 @@ import UniformTypeIdentifiers
         #expect(error < 0.06, "\(found) BPM, phase off by \(Int(error * 1000)) ms")
     }
 
-    @Test(.enabled(if: FileManager.default.fileExists(atPath: "syrinx/out/cascade.wav")))
+    @Test(.enabled(if: FileManager.default.fileExists(atPath: PulseTests.audioPath("cascade.wav"))))
     func `the full cascade mix locks to its beat or its dotted-eighth accent`() throws {
-        let (samples, rate) = try Self.monoSamples(of: URL(filePath: "syrinx/out/cascade.wav"), from: 120, seconds: 60)
+        let (samples, rate) = try Self.monoSamples(of: URL(filePath: Self.audioPath("cascade.wav")), from: 120, seconds: 60)
         let reading = Self.analyze(samples, sampleRate: rate, start: 1120).reading
         let found = try #require(reading.bpm)
         let period = try #require(Self.cascadeGrid(for: found), "found \(found) BPM")
@@ -568,7 +572,7 @@ import UniformTypeIdentifiers
 
     @Test(.enabled(if: output != nil))
     func `render the mosaic moving to the cascade mix`() throws {
-        let source = URL(filePath: "syrinx/out/cascade.wav")
+        let source = URL(filePath: PulseTests.audioPath("cascade.wav"))
         let cover = URL(filePath: ProcessInfo.processInfo.environment["LYREBIRD_PULSE_COVER"] ?? "")
         let from = 140.0, seconds = 20.0, fps = 60.0
         let (samples, rate) = try PulseTests.monoSamples(of: source, from: from, seconds: seconds)
