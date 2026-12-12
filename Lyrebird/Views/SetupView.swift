@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SetupView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var key = ""
 
     var body: some View {
@@ -121,6 +122,9 @@ struct SetupView: View {
             Image(systemName: done ? "checkmark.circle.fill" : "\(number).circle")
                 .font(.title2)
                 .foregroundStyle(done ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary))
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.bounce, value: reduce ? false : done)
+                .animation(Motion.enter, value: done)
             VStack(alignment: .leading, spacing: 8) {
                 Text(title).font(.headline)
                 content()

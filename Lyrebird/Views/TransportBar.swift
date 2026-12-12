@@ -127,7 +127,7 @@ struct TransportControls: View {
                 .contentTransition(.symbolEffect(.replace))
                 .animation(Motion.hover, value: player.options.repeatMode)
             }
-            .buttonStyle(PressStyle())
+            .buttonStyle(.press)
             .labelStyle(.iconOnly)
             .disabled(!player.isLoggedIn)
 
@@ -164,7 +164,6 @@ struct VolumePill: View {
 
 struct Scrubber: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var dragged: Double?
 
     var body: some View {
@@ -175,8 +174,6 @@ struct Scrubber: View {
             let seconds = Int(position / 1000)
             HStack(spacing: 8) {
                 Text(Duration.seconds(seconds), format: .time(pattern: .minuteSecond))
-                    .contentTransition(.numericText(value: Double(seconds)))
-                    .animation(reduce || dragged != nil ? nil : .snappy(duration: 0.3), value: seconds)
                 Slider(
                     value: Binding(get: { position }, set: { dragged = $0 }),
                     in: 0 ... max(duration, 1)
@@ -230,7 +227,7 @@ struct SleeveArtwork: View {
         SwapArtwork(url: model.player.item?.cover(), side: SleeveView.artworkSide)
             .scaleEffect(playing || reduce ? 1 : 0.92)
             .shadow(color: .black.opacity(playing ? 0.5 : 0.25), radius: playing ? 24 : 12, y: playing ? 14 : 6)
-            .animation(.spring(duration: 0.6, bounce: 0.25), value: playing)
+            .animation(Motion.settle, value: playing)
             .frame(maxWidth: .infinity)
             .padding(.top, 8)
     }
