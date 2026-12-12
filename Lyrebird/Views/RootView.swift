@@ -110,8 +110,8 @@ struct RootView: View {
         }
         .padding([.horizontal, .bottom], Self.gap)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(Motion.drawer, value: showsSidebar)
-        .animation(Motion.drawer, value: showsSleeve)
+        .animation(reduce ? Motion.exit : Motion.drawer, value: showsSidebar)
+        .animation(reduce ? Motion.exit : Motion.drawer, value: showsSleeve)
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Toggle("Sidebar", systemImage: "sidebar.leading", isOn: $showsSidebar)
@@ -120,7 +120,7 @@ struct RootView: View {
             ToolbarItem(placement: .principal) {
                 SearchField(shelf: $shelf, layout: layout)
                     .offset(x: searchOffset)
-                    .animation(Motion.drawer, value: searchOffset)
+                    .animation(reduce ? nil : Motion.drawer, value: searchOffset)
             }
             .sharedBackgroundVisibility(.hidden)
             ToolbarItem(placement: .primaryAction) {

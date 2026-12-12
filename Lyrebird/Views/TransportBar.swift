@@ -92,15 +92,19 @@ struct TransportControls: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.accent) private var accent
     @State private var nextTaps = 0
+    @State private var shuffleTaps = 0
     @State private var backTaps = 0
 
     var body: some View {
         let player = model.player
         VStack(spacing: 4) {
             HStack(spacing: 18) {
-                Button("Shuffle", systemImage: "shuffle") { player.toggleShuffle() }
+                Button("Shuffle", systemImage: "shuffle") {
+                    shuffleTaps += 1
+                    player.toggleShuffle()
+                }
                     .foregroundStyle(player.options.shuffle ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                    .symbolEffect(.bounce, options: .speed(1.4), value: reduce ? false : player.options.shuffle)
+                    .symbolEffect(.bounce, options: .speed(1.4), value: reduce ? 0 : shuffleTaps)
                     .animation(Motion.hover, value: player.options.shuffle)
                 Button("Previous", systemImage: "backward.fill") {
                     backTaps += 1

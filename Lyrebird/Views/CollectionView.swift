@@ -239,7 +239,6 @@ struct TrackRow: View {
             }
             LikeButton(track: track, liked: isLiked)
                 .opacity(isLiked || hovering ? 1 : 0)
-                .animation(Motion.hover, value: hovering)
             Text(Duration.milliseconds(track.durationMs), format: .time(pattern: .minuteSecond))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
@@ -285,7 +284,7 @@ struct AlbumGrid: View {
     var body: some View {
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 144, maximum: 176), spacing: 6)], spacing: 6) {
-                ForEach(albums.enumerated(), id: \.element.id) { index, album in
+                ForEach(albums) { album in
                     NavigationLink(value: album) {
                         AlbumCard(album: album)
                     }

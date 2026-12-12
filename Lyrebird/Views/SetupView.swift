@@ -2,7 +2,6 @@ import SwiftUI
 
 struct SetupView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var key = ""
 
     var body: some View {
@@ -119,16 +118,30 @@ struct SetupView: View {
 
     private func step(_ number: Int, _ title: String, done: Bool, @ViewBuilder content: () -> some View) -> some View {
         HStack(alignment: .top, spacing: 14) {
-            Image(systemName: done ? "checkmark.circle.fill" : "\(number).circle")
-                .font(.title2)
-                .foregroundStyle(done ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary))
-                .contentTransition(.symbolEffect(.replace))
-                .symbolEffect(.bounce, value: reduce ? false : done)
-                .animation(Motion.enter, value: done)
+            StepMark(number: number, done: done)
             VStack(alignment: .leading, spacing: 8) {
                 Text(title).font(.headline)
                 content()
             }
         }
+    }
+}
+
+struct StepMark: View {
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    var number: Int
+    var done: Bool
+    @State private var completions = 0
+
+    var body: some View {
+        Image(systemName: done ? "checkmark.circle.fill" : "\(number).circle")
+            .font(.title2)
+            .foregroundStyle(done ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary))
+            .contentTransition(.symbolEffect(.replace))
+            .symbolEffect(.bounce, value: completions)
+            .animation(Motion.enter, value: done)
+            .onChange(of: done) { _, done in
+                if done && !reduce { completions += 1 }
+            }
     }
 }
