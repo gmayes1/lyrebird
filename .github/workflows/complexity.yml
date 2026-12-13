@@ -1,0 +1,24 @@
+name: complexity
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+jobs:
+  complexity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: fummicc1/swift-complexity@v1
+        with:
+          paths: Lyrebird
+          format: text
+          output-file: swift-complexity.txt
+          threshold: "10"
+          fail-on-threshold: "false"
+          extra-args: --recursive
+      - run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat swift-complexity.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
