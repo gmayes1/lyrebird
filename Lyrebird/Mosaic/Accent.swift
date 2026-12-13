@@ -37,8 +37,9 @@ nonisolated struct Accent: Sendable, Equatable {
         )
         let saturation = min(0.85, max(0.5, mixed.saturationComponent))
         let brightness = max(0.82, mixed.brightnessComponent)
-        guard let tuned = NSColor(hue: mixed.hueComponent, saturation: saturation, brightness: brightness, alpha: 1)
-            .usingColorSpace(.sRGB)
+        guard
+            let tuned = NSColor(hue: mixed.hueComponent, saturation: saturation, brightness: brightness, alpha: 1)
+                .usingColorSpace(.sRGB)
         else { return nil }
         self.init(red: tuned.redComponent, green: tuned.greenComponent, blue: tuned.blueComponent)
     }

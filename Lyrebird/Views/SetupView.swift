@@ -11,16 +11,22 @@ struct SetupView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Lyrebird")
                     .font(.system(.largeTitle, design: .serif, weight: .semibold))
-                Text("A small native player for your Spotify account. Spotify's own headless player, Soloist, makes the sound; Lyrebird is the window.")
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(
+                    "A small native player for your Spotify account. Spotify's own headless player, Soloist, makes the sound; Lyrebird is the window."
+                )
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             }
 
             step(1, "Player key", done: engine.hasKey && engine.build != nil && engine.phase != .expired) {
-                Text("Create a Soloist key with your Premium account, paste it here, then let Lyrebird download the player from Spotify (about 10 MB).")
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Link("Open Spotify's Soloist key page", destination: URL(string: "https://developer.spotify.com/dashboard/soloist")!)
+                Text(
+                    "Create a Soloist key with your Premium account, paste it here, then let Lyrebird download the player from Spotify (about 10 MB)."
+                )
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                Link(
+                    "Open Spotify's Soloist key page",
+                    destination: URL(string: "https://developer.spotify.com/dashboard/soloist")!)
                 HStack {
                     SecureField(engine.hasKey ? "Key saved in your keychain" : "Soloist API key", text: $key)
                         .textFieldStyle(.roundedBorder)
@@ -36,7 +42,7 @@ struct SetupView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                if case let .failed(message) = engine.phase {
+                if case .failed(let message) = engine.phase {
                     HStack {
                         Text(message).font(.callout).foregroundStyle(.red)
                         Button("Try Again") { Task { await engine.restart() } }
@@ -45,17 +51,21 @@ struct SetupView: View {
             }
 
             step(2, "Pair once", done: engine.phase == .ready) {
-                Text("With the player running, open Spotify on your phone (same network) or on this Mac, open its devices list and choose Lyrebird. It stays paired after that.")
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(
+                    "With the player running, open Spotify on your phone (same network) or on this Mac, open its devices list and choose Lyrebird. It stays paired after that."
+                )
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
                 Text(pairingLine)
                     .font(.callout)
             }
 
             step(3, "Your library", done: account.isSignedIn) {
-                Text("Create an app in Spotify's developer dashboard, choose Web API, and add this redirect URI. Then open the app's page there and paste its Client ID below.")
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(
+                    "Create an app in Spotify's developer dashboard, choose Web API, and add this redirect URI. Then open the app's page there and paste its Client ID below."
+                )
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Text(Authorization.registeredRedirect)
                         .font(.callout.monospaced())
@@ -85,10 +95,12 @@ struct SetupView: View {
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 } else if !account.clientID.isEmpty, !Authorization.isClientID(account.clientID), !account.isSignedIn {
-                    Text("That isn't a client ID. It is 32 letters and digits, shown as Client ID on the app's page in the dashboard.")
-                        .font(.callout)
-                        .foregroundStyle(.orange)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Text(
+                        "That isn't a client ID. It is 32 letters and digits, shown as Client ID on the app's page in the dashboard."
+                    )
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 if let failure = account.lastFailure {
                     Text(failure).font(.callout).foregroundStyle(.red)

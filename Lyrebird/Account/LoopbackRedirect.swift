@@ -15,7 +15,7 @@ nonisolated enum LoopbackRedirect {
         var errorDescription: String? {
             switch self {
             case .timedOut: "Sign-in was not finished in the browser."
-            case let .portBusy(port): "Port \(port) is in use, so Lyrebird could not listen for the sign-in answer."
+            case .portBusy(let port): "Port \(port) is in use, so Lyrebird could not listen for the sign-in answer."
             }
         }
     }
@@ -24,8 +24,8 @@ nonisolated enum LoopbackRedirect {
         guard let line = request.split(separator: "\r\n", maxSplits: 1).first else { return nil }
         let parts = line.split(separator: " ")
         guard parts.count >= 2, parts[0] == "GET",
-              let components = URLComponents(string: "http://127.0.0.1\(parts[1])"),
-              components.path == "/callback"
+            let components = URLComponents(string: "http://127.0.0.1\(parts[1])"),
+            components.path == "/callback"
         else { return nil }
         let items = components.queryItems ?? []
         let value = { (name: String) in items.first { $0.name == name }?.value }
@@ -33,19 +33,24 @@ nonisolated enum LoopbackRedirect {
     }
 
     static func response(for callback: Callback?) -> Data {
-        let (status, message) = switch callback {
-        case .none: ("404 Not Found", "Nothing here.")
-        case let .some(callback) where callback.code != nil: ("200 OK", "Signed in. You can close this tab and return to Lyrebird.")
-        case .some: ("200 OK", "Sign-in was cancelled. You can close this tab.")
-        }
-        let body = "<!doctype html><meta charset=utf-8><title>Lyrebird</title><body style=\"font:16px -apple-system;margin:3em\">\(message)</body>"
-        let head = "HTTP/1.1 \(status)\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n"
+        let (status, message) =
+            switch callback {
+            case .none: ("404 Not Found", "Nothing here.")
+            case .some(let callback) where callback.code != nil:
+                ("200 OK", "Signed in. You can close this tab and return to Lyrebird.")
+            case .some: ("200 OK", "Sign-in was cancelled. You can close this tab.")
+            }
+        let body =
+            "<!doctype html><meta charset=utf-8><title>Lyrebird</title><body style=\"font:16px -apple-system;margin:3em\">\(message)</body>"
+        let head =
+            "HTTP/1.1 \(status)\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n"
         return Data((head + body).utf8)
     }
 
     static func listen(port: UInt16, onReady: @escaping @Sendable () -> Void) async throws -> Callback {
         let parameters = NWParameters.tcp
-        parameters.requiredLocalEndpoint = .hostPort(host: .ipv4(.loopback), port: NWEndpoint.Port(rawValue: port) ?? .any)
+        parameters.requiredLocalEndpoint = .hostPort(
+            host: .ipv4(.loopback), port: NWEndpoint.Port(rawValue: port) ?? .any)
         parameters.allowLocalEndpointReuse = true
         let listener = try NetworkListener(using: .parameters(initialParameters: parameters) { TCP() })
         let (callbacks, continuation) = AsyncStream.makeStream(of: Callback.self)

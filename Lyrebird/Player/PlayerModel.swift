@@ -34,11 +34,11 @@ final class PlayerModel {
 
     func apply(_ event: SoloistEvent) {
         switch event {
-        case let .auth(state):
+        case .auth(let state):
             isLoggedIn = state.loggedIn
             isActive = state.isActive
             if !state.loggedIn { clearPlayback() }
-        case let .snapshot(snapshot):
+        case .snapshot(let snapshot):
             status = snapshot.status
             item = snapshot.item.flatMap { $0.isEmpty ? nil : $0 }
             context = snapshot.context.flatMap { $0.isEmpty ? nil : $0 }
@@ -47,27 +47,27 @@ final class PlayerModel {
             isActive = snapshot.isActive ?? isActive
             options = snapshot.options ?? options
             actions = Set((snapshot.availableActions ?? [:]).keys)
-        case let .track(next):
+        case .track(let next):
             item = next.isEmpty ? nil : next
-        case let .status(next):
+        case .status(let next):
             status = next
-        case let .volume(next):
+        case .volume(let next):
             volume = next
-        case let .device(active, _):
+        case .device(let active, _):
             isActive = active
-        case let .context(next):
+        case .context(let next):
             context = next.isEmpty ? nil : next
-        case let .options(next):
+        case .options(let next):
             options = next
-        case let .position(next):
+        case .position(let next):
             anchor = next
-        case let .queue(before, after):
+        case .queue(let before, let after):
             previous = QueueEntry.unique(before)
             upcoming = QueueEntry.unique(after)
             upNext = Array(upcoming.filter { !$0.item.name.isEmpty }.prefix(30))
         case .accepted:
             lastFailure = nil
-        case let .failure(message):
+        case .failure(let message):
             lastFailure = message
         case .unknown:
             break

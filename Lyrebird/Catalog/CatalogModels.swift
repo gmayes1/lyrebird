@@ -256,8 +256,12 @@ nonisolated struct ArtistPage: Sendable, Hashable {
 
 nonisolated extension Album {
     init?(reference: AlbumRef?) {
-        guard let reference, let id = reference.id ?? reference.uri?.split(separator: ":").last.map(String.init), let uri = reference.uri else { return nil }
-        self.init(id: id, name: reference.name, uri: uri, images: reference.images, artists: nil, releaseDate: nil, totalTracks: nil, tracks: nil, albumType: nil)
+        guard let reference, let id = reference.id ?? reference.uri?.split(separator: ":").last.map(String.init),
+            let uri = reference.uri
+        else { return nil }
+        self.init(
+            id: id, name: reference.name, uri: uri, images: reference.images, artists: nil, releaseDate: nil,
+            totalTracks: nil, tracks: nil, albumType: nil)
     }
 }
 

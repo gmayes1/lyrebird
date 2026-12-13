@@ -113,7 +113,7 @@ final class AppModel {
     static func key(for shelf: Shelf) -> String? {
         switch shelf {
         case .liked: "liked"
-        case let .playlist(playlist): playlist.uri
+        case .playlist(let playlist): playlist.uri
         case .albums, .search: nil
         }
     }
@@ -163,72 +163,81 @@ final class AppModel {
         async let loaded: Void = loadLibrary()
         _ = await (started, loaded)
         #if DEBUG
-        await debugAutoplay()
-        await debugArtistPreview()
+            await debugAutoplay()
+            await debugArtistPreview()
         #endif
     }
 
     #if DEBUG
-    private func debugAutoplay() async {
-        let environment = ProcessInfo.processInfo.environment
-        guard let wanted = environment["LYREBIRD_DEBUG_PLAYLIST"] else { return }
-        let index = environment["LYREBIRD_DEBUG_TRACK"].flatMap(Int.init) ?? 2
-        for _ in 0 ..< 40 where engine.phase != .ready {
-            try? await Task.sleep(for: .milliseconds(250))
-        }
-        if engine.phase == .ready,
-           let playlist = playlists.first(where: { $0.name.localizedCaseInsensitiveContains(wanted) }),
-           let whole = await collection(for: .playlist(playlist)), !whole.isListable {
-            log.notice("DEBUG autoplay: \(playlist.name, privacy: .public) is play-only, playing it whole")
-            if let volume = environment["LYREBIRD_DEBUG_VOLUME"].flatMap(Int.init) { player.setVolume(volume) }
-            play(whole)
+        private func debugAutoplay() async {
+            let environment = ProcessInfo.processInfo.environment
+            guard let wanted = environment["LYREBIRD_DEBUG_PLAYLIST"] else { return }
+            let index = environment["LYREBIRD_DEBUG_TRACK"].flatMap(Int.init) ?? 2
+            for _ in 0..<40 where engine.phase != .ready {
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+            if engine.phase == .ready,
+                let playlist = playlists.first(where: { $0.name.localizedCaseInsensitiveContains(wanted) }),
+                let whole = await collection(for: .playlist(playlist)), !whole.isListable
+            {
+                log.notice("DEBUG autoplay: \(playlist.name, privacy: .public) is play-only, playing it whole")
+                if let volume = environment["LYREBIRD_DEBUG_VOLUME"].flatMap(Int.init) { player.setVolume(volume) }
+                play(whole)
+                await debugReport()
+                return
+            }
+            guard engine.phase == .ready,
+                let playlist = playlists.first(where: { $0.name.localizedCaseInsensitiveContains(wanted) }),
+                let collection = await collection(for: .playlist(playlist)),
+                collection.tracks.indices.contains(index)
+            else {
+                let match = playlists.first(where: { $0.name.localizedCaseInsensitiveContains(wanted) })
+                log.notice(
+                    "DEBUG autoplay: nothing to play (phase \(String(describing: self.engine.phase), privacy: .public), \(self.playlists.count) playlists, match \(match?.name ?? "none", privacy: .public), failure \(self.lastFailure ?? "none", privacy: .public))"
+                )
+                return
+            }
+            let track = collection.tracks[index]
+            log.notice(
+                "DEBUG autoplay: \(track.name, privacy: .public) at \(index) in \(playlist.name, privacy: .public)")
+            if let volume = environment["LYREBIRD_DEBUG_VOLUME"].flatMap(Int.init) {
+                player.setVolume(volume)
+            }
+            play(track, in: collection)
             await debugReport()
-            return
         }
-        guard engine.phase == .ready,
-              let playlist = playlists.first(where: { $0.name.localizedCaseInsensitiveContains(wanted) }),
-              let collection = await collection(for: .playlist(playlist)),
-              collection.tracks.indices.contains(index)
-        else {
-            let match = playlists.first(where: { $0.name.localizedCaseInsensitiveContains(wanted) })
-            log.notice("DEBUG autoplay: nothing to play (phase \(String(describing: self.engine.phase), privacy: .public), \(self.playlists.count) playlists, match \(match?.name ?? "none", privacy: .public), failure \(self.lastFailure ?? "none", privacy: .public))")
-            return
-        }
-        let track = collection.tracks[index]
-        log.notice("DEBUG autoplay: \(track.name, privacy: .public) at \(index) in \(playlist.name, privacy: .public)")
-        if let volume = environment["LYREBIRD_DEBUG_VOLUME"].flatMap(Int.init) {
-            player.setVolume(volume)
-        }
-        play(track, in: collection)
-        await debugReport()
-    }
 
-    private func debugArtistPreview() async {
-        guard ProcessInfo.processInfo.environment["LYREBIRD_DEBUG_ARTIST"] != nil else { return }
-        for _ in 0 ..< 80 where player.item == nil || player.upcoming.filter({ !$0.item.name.isEmpty }).count < 6 {
-            try? await Task.sleep(for: .milliseconds(250))
+        private func debugArtistPreview() async {
+            guard ProcessInfo.processInfo.environment["LYREBIRD_DEBUG_ARTIST"] != nil else { return }
+            for _ in 0..<80 where player.item == nil || player.upcoming.filter({ !$0.item.name.isEmpty }).count < 6 {
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+            guard let item = player.item, let artist = item.track.artistLinks.first else { return }
+            let upcoming = player.upcoming.filter { !$0.item.name.isEmpty }.map(\.item.track)
+            var seen = Set<String>()
+            let releases = upcoming.compactMap { Album(reference: $0.album) }.filter { seen.insert($0.uri).inserted }
+            artistPages[artist.id] = ArtistPage(
+                artist: ArtistDetail(
+                    id: artist.id, name: artist.name, uri: artist.uri,
+                    images: item.covers.map { Artwork(url: $0.url, width: 640, height: 640) }, genres: ["preview"],
+                    followers: .init(total: 1_234_567)),
+                popular: Array(([item.track] + upcoming).prefix(6)),
+                albums: Array(releases.prefix(6)),
+                singles: Array(releases.dropFirst(6)),
+                following: false
+            )
+            go(to: artist)
+            log.notice("DEBUG artist preview: \(artist.name, privacy: .public)")
         }
-        guard let item = player.item, let artist = item.track.artistLinks.first else { return }
-        let upcoming = player.upcoming.filter { !$0.item.name.isEmpty }.map(\.item.track)
-        var seen = Set<String>()
-        let releases = upcoming.compactMap { Album(reference: $0.album) }.filter { seen.insert($0.uri).inserted }
-        artistPages[artist.id] = ArtistPage(
-            artist: ArtistDetail(id: artist.id, name: artist.name, uri: artist.uri, images: item.covers.map { Artwork(url: $0.url, width: 640, height: 640) }, genres: ["preview"], followers: .init(total: 1_234_567)),
-            popular: Array(([item.track] + upcoming).prefix(6)),
-            albums: Array(releases.prefix(6)),
-            singles: Array(releases.dropFirst(6)),
-            following: false
-        )
-        go(to: artist)
-        log.notice("DEBUG artist preview: \(artist.name, privacy: .public)")
-    }
 
-    private func debugReport() async {
-        for second in [3, 8, 14] {
-            try? await Task.sleep(for: .seconds(second == 3 ? 3 : second == 8 ? 5 : 6))
-            log.notice("DEBUG autoplay +\(second)s: status \(self.player.status.rawValue, privacy: .public), item \(self.player.item?.name ?? "-", privacy: .public), context \(self.player.context?.uri ?? "-", privacy: .public), position \(Int(self.player.position()), privacy: .public) ms, next \(self.player.upcoming.first?.item.name ?? "-", privacy: .public)")
+        private func debugReport() async {
+            for second in [3, 8, 14] {
+                try? await Task.sleep(for: .seconds(second == 3 ? 3 : second == 8 ? 5 : 6))
+                log.notice(
+                    "DEBUG autoplay +\(second)s: status \(self.player.status.rawValue, privacy: .public), item \(self.player.item?.name ?? "-", privacy: .public), context \(self.player.context?.uri ?? "-", privacy: .public), position \(Int(self.player.position()), privacy: .public) ms, next \(self.player.upcoming.first?.item.name ?? "-", privacy: .public)"
+                )
+            }
         }
-    }
     #endif
 
     func loadLibrary(force: Bool = false) async {
@@ -275,7 +284,8 @@ final class AppModel {
                 _ = await collection(for: .liked)
             }
             lastFailure = nil
-            log.notice("Library refreshed: \(lists.count) playlists, \(self.albums.count) albums, liked \(likedMark.total)")
+            log.notice(
+                "Library refreshed: \(lists.count) playlists, \(self.albums.count) albums, liked \(likedMark.total)")
         } catch {
             lastFailure = error.localizedDescription
         }
@@ -295,7 +305,9 @@ final class AppModel {
                 collections[playlist.uri] = Self.collection(playlist, tracks: tracks.tracks, listable: tracks.listable)
             }
         }
-        log.notice("Library restored from cache saved \(cached.saved.formatted(.relative(presentation: .named)), privacy: .public)")
+        log.notice(
+            "Library restored from cache saved \(cached.saved.formatted(.relative(presentation: .named)), privacy: .public)"
+        )
     }
 
     private func persist() {
@@ -327,7 +339,7 @@ final class AppModel {
         let key: String
         switch shelf {
         case .liked: key = "liked"
-        case let .playlist(playlist): key = playlist.uri
+        case .playlist(let playlist): key = playlist.uri
         case .albums, .search: return nil
         }
         if let cached = collections[key] { return cached }
@@ -339,9 +351,10 @@ final class AppModel {
                 snapshot.liked = tracks
                 likedURIs = Set(tracks.map(\.uri))
                 loaded = Self.likedCollection(tracks)
-            case let .playlist(playlist):
+            case .playlist(let playlist):
                 let tracks = try await api.tracks(inPlaylist: playlist.id)
-                snapshot.playlistTracks[playlist.id] = CachedTracks(snapshot: playlist.snapshotId, tracks: tracks, listable: true)
+                snapshot.playlistTracks[playlist.id] = CachedTracks(
+                    snapshot: playlist.snapshotId, tracks: tracks, listable: true)
                 loaded = Self.collection(playlist, tracks: tracks, listable: true)
             case .albums, .search:
                 return nil
@@ -351,8 +364,9 @@ final class AppModel {
             lastFailure = nil
             return loaded
         } catch WebAPI.Failure.status(403, _) {
-            guard case let .playlist(playlist) = shelf else { return nil }
-            snapshot.playlistTracks[playlist.id] = CachedTracks(snapshot: playlist.snapshotId, tracks: [], listable: false)
+            guard case .playlist(let playlist) = shelf else { return nil }
+            snapshot.playlistTracks[playlist.id] = CachedTracks(
+                snapshot: playlist.snapshotId, tracks: [], listable: false)
             let playable = Self.collection(playlist, tracks: [], listable: false)
             collections[key] = playable
             persist()
@@ -419,9 +433,12 @@ final class AppModel {
                 }
                 try await api.play(request, on: device)
                 lastFailure = nil
-                log.notice("Played through the Web API, \(request.contextUri == nil ? "as a track list" : "inside its context", privacy: .public)")
+                log.notice(
+                    "Played through the Web API, \(request.contextUri == nil ? "as a track list" : "inside its context", privacy: .public)"
+                )
             } catch {
-                log.notice("Web API play failed, asking the player directly: \(error.localizedDescription, privacy: .public)")
+                log.notice(
+                    "Web API play failed, asking the player directly: \(error.localizedDescription, privacy: .public)")
                 lastFailure = "Playing the track alone: \(error.localizedDescription)"
                 deviceID = nil
                 player.play(uri: track.uri)
@@ -571,7 +588,8 @@ final class AppModel {
         do {
             var revision = snapshotID(of: playlist)
             for step in plan {
-                revision = try await api.moveItems(in: playlist.id, from: step.from, count: 1, before: step.before, snapshot: revision)
+                revision = try await api.moveItems(
+                    in: playlist.id, from: step.from, count: 1, before: step.before, snapshot: revision)
             }
             update(playlist.id) { $0.snapshot = revision }
             lastFailure = nil
@@ -627,7 +645,8 @@ final class AppModel {
     func rename(_ playlist: Playlist, to name: String) async {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed != playlist.name,
-              let index = playlists.firstIndex(where: { $0.id == playlist.id }) else { return }
+            let index = playlists.firstIndex(where: { $0.id == playlist.id })
+        else { return }
         let before = playlists
         playlists[index].name = trimmed
         snapshot.playlists = playlists
@@ -670,7 +689,10 @@ final class AppModel {
     private func update(_ playlistID: String, _ change: (inout CachedTracks) -> Void) {
         guard let index = playlists.firstIndex(where: { $0.id == playlistID }) else { return }
         let playlist = playlists[index]
-        var cached = snapshot.playlistTracks[playlistID] ?? CachedTracks(snapshot: playlist.snapshotId, tracks: collections[playlist.uri]?.tracks ?? [], listable: true)
+        var cached =
+            snapshot.playlistTracks[playlistID]
+            ?? CachedTracks(
+                snapshot: playlist.snapshotId, tracks: collections[playlist.uri]?.tracks ?? [], listable: true)
         change(&cached)
         snapshot.playlistTracks[playlistID] = cached
         if let revision = cached.snapshot {
@@ -738,7 +760,9 @@ final class AppModel {
         do {
             let found = try await api.devices()
             devices = found.sorted { lhs, rhs in
-                if (lhs.name == SoloistEngine.deviceName) != (rhs.name == SoloistEngine.deviceName) { return lhs.name == SoloistEngine.deviceName }
+                if (lhs.name == SoloistEngine.deviceName) != (rhs.name == SoloistEngine.deviceName) {
+                    return lhs.name == SoloistEngine.deviceName
+                }
                 return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
             }
             if let id = found.first(where: { $0.name == SoloistEngine.deviceName })?.deviceID { deviceID = id }

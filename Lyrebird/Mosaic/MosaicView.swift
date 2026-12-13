@@ -47,7 +47,8 @@ final class MosaicSurface: NSView, @MainActor CAMetalDisplayLinkDelegate {
     private var pulsing = false {
         didSet {
             guard pulsing != oldValue else { return }
-            link?.preferredFrameRateRange = pulsing
+            link?.preferredFrameRateRange =
+                pulsing
                 ? CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
                 : CAFrameRateRange(minimum: 20, maximum: 30, preferred: 30)
         }
@@ -92,23 +93,29 @@ final class MosaicSurface: NSView, @MainActor CAMetalDisplayLinkDelegate {
 
     private func watchConditions() {
         let center = NotificationCenter.default
-        observers.append(center.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.chooseQuality() }
-        })
-        observers.append(center.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.chooseQuality() }
-        })
-        observers.append(center.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.matchDisplay() }
-        })
-        observers.append(NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-                self?.refreshPacing()
-            }
-        })
+        observers.append(
+            center.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.chooseQuality() }
+            })
+        observers.append(
+            center.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) {
+                [weak self] _ in
+                MainActor.assumeIsolated { self?.chooseQuality() }
+            })
+        observers.append(
+            center.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main)
+            { [weak self] _ in
+                MainActor.assumeIsolated { self?.matchDisplay() }
+            })
+        observers.append(
+            NSWorkspace.shared.notificationCenter.addObserver(
+                forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+                    self?.refreshPacing()
+                }
+            })
         chooseQuality()
     }
 
@@ -117,7 +124,7 @@ final class MosaicSurface: NSView, @MainActor CAMetalDisplayLinkDelegate {
         let info = ProcessInfo.processInfo
         var light = info.isLowPowerModeEnabled || info.thermalState == .serious || info.thermalState == .critical
         #if DEBUG
-        if info.environment["LYREBIRD_MOSAIC_QUALITY"] == "light" { light = true }
+            if info.environment["LYREBIRD_MOSAIC_QUALITY"] == "light" { light = true }
         #endif
         let quality: MosaicQuality = light ? .light : .full
         if quality != renderer.quality {

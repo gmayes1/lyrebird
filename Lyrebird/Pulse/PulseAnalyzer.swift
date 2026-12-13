@@ -113,14 +113,16 @@ nonisolated final class PulseAnalyzer {
 
     init(sampleRate: Double) {
         self.sampleRate = sampleRate
-        fft = vDSP.FFT(log2n: vDSP_Length(log2(Double(Self.frameLength))), radix: .radix2, ofType: DSPSplitComplex.self)!
-        window = vDSP.window(ofType: Float.self, usingSequence: .hanningDenormalized, count: Self.frameLength, isHalfWindow: false)
+        fft = vDSP.FFT(
+            log2n: vDSP_Length(log2(Double(Self.frameLength))), radix: .radix2, ofType: DSPSplitComplex.self)!
+        window = vDSP.window(
+            ofType: Float.self, usingSequence: .hanningDenormalized, count: Self.frameLength, isHalfWindow: false)
         let binHz = sampleRate / Double(Self.frameLength)
         func bin(_ hz: Double) -> Int { min(Self.frameLength / 2, max(1, Int((hz / binHz).rounded()))) }
-        bassBins = bin(35) ..< bin(160)
-        midBins = bin(160) ..< bin(2000)
-        trebleBins = bin(2000) ..< bin(11000)
-        fluxBins = 1 ..< bin(12000)
+        bassBins = bin(35)..<bin(160)
+        midBins = bin(160)..<bin(2000)
+        trebleBins = bin(2000)..<bin(11000)
+        fluxBins = 1..<bin(12000)
         hopRate = sampleRate / Double(Self.hopLength)
         historyCount = Int(hopRate * 6)
         frame = [Float](repeating: 0, count: Self.frameLength)
@@ -231,7 +233,7 @@ nonisolated final class PulseAnalyzer {
         swap(&logMagnitude, &previousLog)
 
         let bands = [bassBins, midBins, trebleBins].map { vDSP.sum(power[$0]) }
-        for index in 0 ..< 3 {
+        for index in 0..<3 {
             bandPeak[index] = max(bands[index], bandPeak[index] * 0.9993)
             let target = hasSignal ? (bands[index] / bandPeak[index]).squareRoot() : 0
             let rate: Float = target > bandLevel[index] ? 0.55 : 0.12
@@ -269,9 +271,9 @@ nonisolated final class PulseAnalyzer {
         guard count > 12 else { return }
         let center = count - 1 - lookahead
         let value = envelope[center]
-        let neighbours = envelope[(center - 3) ... (center + lookahead)]
+        let neighbours = envelope[(center - 3)...(center + lookahead)]
         guard value > 0, value >= neighbours.max() ?? 0 else { return }
-        let recent = envelope[max(0, count - Int(hopRate * 0.5)) ..< count]
+        let recent = envelope[max(0, count - Int(hopRate * 0.5))..<count]
         let mean = vDSP.mean(recent)
         guard value > mean * 1.5 + fluxPeak * 0.06 else { return }
         let time = envelopeTimes[center]
@@ -295,7 +297,7 @@ nonisolated final class PulseAnalyzer {
 
         var correlation = [Float](repeating: 0, count: longest * 2 + 2)
         centered.withUnsafeBufferPointer { values in
-            for lag in 1 ..< min(correlation.count, count) {
+            for lag in 1..<min(correlation.count, count) {
                 var sum: Float = 0
                 vDSP_dotpr(values.baseAddress!, 1, values.baseAddress! + lag, 1, &sum, vDSP_Length(count - lag))
                 correlation[lag] = sum / Float(count - lag) * Float(count)
@@ -311,7 +313,7 @@ nonisolated final class PulseAnalyzer {
         }
         var bestLag = 0
         var bestScore: Float = -.greatestFiniteMagnitude
-        for lag in shortest ... longest {
+        for lag in shortest...longest {
             let score = score(lag)
             if score > bestScore {
                 bestScore = score
@@ -322,7 +324,9 @@ nonisolated final class PulseAnalyzer {
             reading.confidence = 0
             return
         }
-        let left = correlation[bestLag - 1], middle = correlation[bestLag], right = correlation[bestLag + 1]
+        let left = correlation[bestLag - 1]
+        let middle = correlation[bestLag]
+        let right = correlation[bestLag + 1]
         let curvature = left - 2 * middle + right
         let offset = curvature < 0 ? Double(0.5 * (left - right) / curvature) : 0
         let lags = Double(bestLag) + max(-0.5, min(0.5, offset))
@@ -356,7 +360,7 @@ nonisolated final class PulseAnalyzer {
             reading.confidence = confidence
         } else if let previous = reading.period, reading.confidence >= Self.trustedConfidence {
             let heldLag = Int((previous * hopRate).rounded())
-            let heldScore = (shortest ... longest).contains(heldLag) ? score(heldLag) : 0
+            let heldScore = (shortest...longest).contains(heldLag) ? score(heldLag) : 0
             if bestScore < heldScore * 1.2 {
                 pending = nil
             } else if let candidate = pending, abs(period / candidate.period - 1) < 0.05 {
@@ -372,7 +376,7 @@ nonisolated final class PulseAnalyzer {
                 jumps = 0
             } else {
                 nudge(toward: alignPhase(lagHops: previous * hopRate, current: reading.phase), period: previous)
-                let held = (shortest ... longest).contains(heldLag) ? correlation[heldLag] : 0
+                let held = (shortest...longest).contains(heldLag) ? correlation[heldLag] : 0
                 reading.confidence = max(0, min(1, held / energy * 1.6))
             }
         } else {
@@ -409,7 +413,7 @@ nonisolated final class PulseAnalyzer {
         guard candidates > 1, beats >= 2 else { return nil }
         func score(_ offset: Int) -> Float {
             var total: Float = 0
-            for beat in 0 ..< beats {
+            for beat in 0..<beats {
                 let position = Double(count - 1 - offset) - Double(beat) * lagHops
                 total += envelope[max(0, Int(position.rounded()))]
             }
@@ -417,7 +421,7 @@ nonisolated final class PulseAnalyzer {
         }
         var bestOffset = 0
         var bestScore: Float = -1
-        for offset in 0 ..< candidates {
+        for offset in 0..<candidates {
             let value = score(offset)
             if value > bestScore {
                 bestScore = value

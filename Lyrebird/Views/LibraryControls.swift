@@ -68,8 +68,8 @@ enum PlaylistPrompt: Identifiable, Hashable {
 
     var id: String {
         switch self {
-        case let .create(tracks): "create-\(tracks.map(\.uri).joined())"
-        case let .rename(playlist): "rename-\(playlist.id)"
+        case .create(let tracks): "create-\(tracks.map(\.uri).joined())"
+        case .rename(let playlist): "rename-\(playlist.id)"
         }
     }
 }
@@ -87,29 +87,33 @@ struct PlaylistPrompts: ViewModifier {
                     let chosen = name
                     Task {
                         switch prompt {
-                        case let .create(tracks): await model.createPlaylist(named: chosen, adding: tracks)
-                        case let .rename(playlist): await model.rename(playlist, to: chosen)
+                        case .create(let tracks): await model.createPlaylist(named: chosen, adding: tracks)
+                        case .rename(let playlist): await model.rename(playlist, to: chosen)
                         }
                     }
                 }
                 .keyboardShortcut(.defaultAction)
                 Button("Cancel", role: .cancel) {}
             } message: { prompt in
-                if case let .create(tracks) = prompt, !tracks.isEmpty {
+                if case .create(let tracks) = prompt, !tracks.isEmpty {
                     Text("^[\(tracks.count) song](inflect: true) will be added to it.")
                 }
             }
             .onChange(of: model.prompt?.id) {
-                if case let .rename(playlist) = model.prompt { name = playlist.name } else { name = "" }
+                if case .rename(let playlist) = model.prompt { name = playlist.name } else { name = "" }
             }
             .confirmationDialog("Remove this playlist?", item: $model.deleting, titleVisibility: .visible) { playlist in
-                Button(model.canEdit(playlist) ? "Delete “\(playlist.name)”" : "Remove “\(playlist.name)”", role: .destructive) {
+                Button(
+                    model.canEdit(playlist) ? "Delete “\(playlist.name)”" : "Remove “\(playlist.name)”",
+                    role: .destructive
+                ) {
                     Task { await model.delete(playlist) }
                 }
             } message: { playlist in
-                Text(model.canEdit(playlist)
-                    ? "It leaves your library. Spotify can restore playlists you made from your account page."
-                    : "It leaves your library. You can follow it again from search.")
+                Text(
+                    model.canEdit(playlist)
+                        ? "It leaves your library. Spotify can restore playlists you made from your account page."
+                        : "It leaves your library. You can follow it again from search.")
             }
     }
 

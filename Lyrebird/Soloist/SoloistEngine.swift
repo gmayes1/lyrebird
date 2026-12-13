@@ -1,8 +1,8 @@
 import AppKit
 import Foundation
 import Observation
-import os
 import Synchronization
+import os
 
 @Observable
 final class SoloistEngine {
@@ -118,7 +118,7 @@ final class SoloistEngine {
         complaints = nil
         process.terminationHandler = nil
         process.terminate()
-        for _ in 0 ..< 20 where process.isRunning {
+        for _ in 0..<20 where process.isRunning {
             try? await Task.sleep(for: .milliseconds(100))
         }
         if process.isRunning {
@@ -187,18 +187,18 @@ final class SoloistEngine {
     private func stopLeftover(executable: URL) async {
         let record = Self.data.appending(path: "soloist.pid")
         guard let text = try? String(contentsOf: record, encoding: .utf8),
-              let pid = Int32(text.trimmingCharacters(in: .whitespacesAndNewlines)), pid > 0
+            let pid = Int32(text.trimmingCharacters(in: .whitespacesAndNewlines)), pid > 0
         else { return }
         var buffer = [CChar](repeating: 0, count: 4096)
         let length = proc_pidpath(pid, &buffer, UInt32(buffer.count))
         guard length > 0 else { return }
         let path = String(decoding: buffer.prefix(Int(length)).map { UInt8(bitPattern: $0) }, as: UTF8.self)
         guard URL(filePath: path).lastPathComponent == executable.lastPathComponent,
-              path.hasPrefix(Self.root.path)
+            path.hasPrefix(Self.root.path)
         else { return }
         log.notice("Stopping leftover Soloist, pid \(pid)")
         kill(pid, SIGTERM)
-        for _ in 0 ..< 20 where kill(pid, 0) == 0 {
+        for _ in 0..<20 where kill(pid, 0) == 0 {
             try? await Task.sleep(for: .milliseconds(100))
         }
     }
@@ -225,9 +225,10 @@ final class SoloistEngine {
 
     private func discoverPort() async -> Int? {
         let file = Self.data.appending(path: "ws.port")
-        for _ in 0 ..< 100 where process != nil && !Task.isCancelled {
+        for _ in 0..<100 where process != nil && !Task.isCancelled {
             if let text = try? String(contentsOf: file, encoding: .utf8),
-               let port = Int(text.trimmingCharacters(in: .whitespacesAndNewlines)), port > 0 {
+                let port = Int(text.trimmingCharacters(in: .whitespacesAndNewlines)), port > 0
+            {
                 return port
             }
             try? await Task.sleep(for: .milliseconds(100))
@@ -236,7 +237,7 @@ final class SoloistEngine {
     }
 
     private func apply(_ event: SoloistEvent) {
-        if case let .auth(state) = event {
+        if case .auth(let state) = event {
             phase = state.loggedIn ? .ready : .pairing
             if state.loggedIn {
                 send(.state)

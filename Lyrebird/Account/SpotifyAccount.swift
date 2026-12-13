@@ -19,7 +19,9 @@ nonisolated struct TokenResponse: Decodable, Sendable {
 
     func tokens(keeping previous: String?, scope previousScope: String? = nil, now: Date = .now) -> Tokens? {
         guard let refresh = refreshToken ?? previous else { return nil }
-        return Tokens(access: accessToken, refresh: refresh, expires: now.addingTimeInterval(expiresIn), scope: scope ?? previousScope)
+        return Tokens(
+            access: accessToken, refresh: refresh, expires: now.addingTimeInterval(expiresIn),
+            scope: scope ?? previousScope)
     }
 }
 
@@ -36,9 +38,9 @@ final class SpotifyAccount {
             switch self {
             case .noClientID: "Enter your Spotify app's client ID first: 32 letters and digits from the app's page."
             case .signedOut: "Sign in to your Spotify library first."
-            case let .denied(reason): "Spotify refused the sign-in (\(reason))."
+            case .denied(let reason): "Spotify refused the sign-in (\(reason))."
             case .stateMismatch: "The sign-in answer did not match the request."
-            case let .token(status): "Spotify answered \(status) when asked for a token."
+            case .token(let status): "Spotify answered \(status) when asked for a token."
             }
         }
     }
@@ -74,7 +76,8 @@ final class SpotifyAccount {
     init() {
         clientID = UserDefaults.standard.string(forKey: "clientID") ?? ""
         if let stored = Keychain.read(Self.tokenAccount),
-           let decoded = try? JSONDecoder().decode(Tokens.self, from: Data(stored.utf8)) {
+            let decoded = try? JSONDecoder().decode(Tokens.self, from: Data(stored.utf8))
+        {
             tokens = decoded
             grantedScopes = Set((decoded.scope ?? "").split(separator: " ").map(String.init))
         }
@@ -117,11 +120,14 @@ final class SpotifyAccount {
         if tokens.isFresh { return tokens.access }
         if let refreshing { return try await refreshing.value.access }
         let client = clientID
-        let task = Task { try await Self.exchange([
-            "grant_type": "refresh_token",
-            "refresh_token": tokens.refresh,
-            "client_id": client,
-        ], keeping: tokens.refresh, scope: tokens.scope) }
+        let task = Task {
+            try await Self.exchange(
+                [
+                    "grant_type": "refresh_token",
+                    "refresh_token": tokens.refresh,
+                    "client_id": client,
+                ], keeping: tokens.refresh, scope: tokens.scope)
+        }
         refreshing = task
         defer { refreshing = nil }
         do {
@@ -148,13 +154,14 @@ final class SpotifyAccount {
         guard callback.state == state, let code = callback.code else {
             throw Failure.stateMismatch
         }
-        let granted = try await Self.exchange([
-            "grant_type": "authorization_code",
-            "code": code,
-            "redirect_uri": redirect,
-            "client_id": client,
-            "code_verifier": pkce.verifier,
-        ], keeping: nil)
+        let granted = try await Self.exchange(
+            [
+                "grant_type": "authorization_code",
+                "code": code,
+                "redirect_uri": redirect,
+                "client_id": client,
+                "code_verifier": pkce.verifier,
+            ], keeping: nil)
         store(granted)
     }
 
@@ -168,7 +175,9 @@ final class SpotifyAccount {
     }
 
     @concurrent
-    private static func exchange(_ fields: [String: String], keeping previous: String?, scope previousScope: String? = nil) async throws -> Tokens {
+    private static func exchange(
+        _ fields: [String: String], keeping previous: String?, scope previousScope: String? = nil
+    ) async throws -> Tokens {
         var request = URLRequest(url: tokenEndpoint)
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
@@ -178,7 +187,10 @@ final class SpotifyAccount {
         guard status == 200 else { throw Failure.token(status) }
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
-        guard let tokens = try decoder.decode(TokenResponse.self, from: data).tokens(keeping: previous, scope: previousScope) else {
+        guard
+            let tokens = try decoder.decode(TokenResponse.self, from: data).tokens(
+                keeping: previous, scope: previousScope)
+        else {
             throw Failure.token(status)
         }
         return tokens

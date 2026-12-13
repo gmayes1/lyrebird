@@ -322,7 +322,11 @@ nonisolated extension PlayableItem {
             durationMs: durationMs ?? 0,
             explicit: isExplicit,
             artists: creators.map { Artist(name: $0.name, uri: $0.uri) },
-            album: parent.map { AlbumRef(id: albumID, name: $0.name, uri: $0.uri, images: covers.map { Artwork(url: $0.url, width: nil, height: nil) }) },
+            album: parent.map {
+                AlbumRef(
+                    id: albumID, name: $0.name, uri: $0.uri,
+                    images: covers.map { Artwork(url: $0.url, width: nil, height: nil) })
+            },
             isLocal: false,
             isPlayable: true
         )

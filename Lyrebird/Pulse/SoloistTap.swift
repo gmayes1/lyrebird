@@ -31,7 +31,7 @@ nonisolated final class PulseListener: @unchecked Sendable {
 
     func receive(_ list: UnsafePointer<AudioBufferList>, format: AVAudioFormat, hostTime: Double) {
         guard let buffer = AVAudioPCMBuffer(pcmFormat: format, bufferListNoCopy: list),
-              let channels = buffer.floatChannelData
+            let channels = buffer.floatChannelData
         else { return }
         let frames = Int(buffer.frameLength)
         guard frames > 0 else { return }
@@ -41,8 +41,10 @@ nonisolated final class PulseListener: @unchecked Sendable {
         mono.withUnsafeMutableBufferPointer { target in
             let output = target.baseAddress!
             vDSP_vclr(output, 1, vDSP_Length(frames))
-            for channel in 0 ..< max(1, count) {
-                vDSP_vadd(output, 1, channels[format.isInterleaved ? 0 : channel] + (format.isInterleaved ? channel : 0), stride, output, 1, vDSP_Length(frames))
+            for channel in 0..<max(1, count) {
+                vDSP_vadd(
+                    output, 1, channels[format.isInterleaved ? 0 : channel] + (format.isInterleaved ? channel : 0),
+                    stride, output, 1, vDSP_Length(frames))
             }
             var scale = 1 / Float(max(1, count))
             vDSP_vsmul(output, 1, &scale, output, 1, vDSP_Length(frames))
@@ -61,12 +63,13 @@ nonisolated final class PulseListener: @unchecked Sendable {
     private func feedAnalyzer(sampleRate: Double, frames: Int, hostTime: Double) {
         if analyzer?.sampleRate != sampleRate {
             let made = PulseAnalyzer(sampleRate: sampleRate)
-            made.onSegment = { [weak self] samples, start in self?.check(samples, sampleRate: sampleRate, start: start) }
+            made.onSegment = { [weak self] samples, start in self?.check(samples, sampleRate: sampleRate, start: start)
+            }
             analyzer = made
         }
         guard let analyzer else { return }
         mono.withUnsafeBufferPointer { samples in
-            analyzer.consume(UnsafeBufferPointer(rebasing: samples[0 ..< frames]), hostTime: hostTime)
+            analyzer.consume(UnsafeBufferPointer(rebasing: samples[0..<frames]), hostTime: hostTime)
         }
         let reading = analyzer.reading
         feed.publish(reading)
@@ -83,7 +86,7 @@ nonisolated final class PulseListener: @unchecked Sendable {
     private func check(_ samples: [Float], sampleRate: Double, start: Double) {
         checking = Task.detached(priority: .utility) { [weak self] in
             guard let grid = await TempoCheck.grid(for: samples, sampleRate: sampleRate, startTime: start),
-                  !Task.isCancelled
+                !Task.isCancelled
             else { return }
             self?.queue.async { self?.analyzer?.adopt(grid) }
         }
@@ -141,7 +144,9 @@ nonisolated final class SoloistTap: @unchecked Sendable {
             kAudioAggregateDeviceUIDKey: "com.maderastudios.lyrebird.pulse.\(UUID().uuidString)",
             kAudioAggregateDeviceIsPrivateKey: true,
             kAudioAggregateDeviceTapAutoStartKey: true,
-            kAudioAggregateDeviceTapListKey: [[kAudioSubTapUIDKey: try tap.uid, kAudioSubTapDriftCompensationKey: true]],
+            kAudioAggregateDeviceTapListKey: [
+                [kAudioSubTapUIDKey: try tap.uid, kAudioSubTapDriftCompensationKey: true]
+            ],
         ]
         let output = try system.defaultOutputDevice
         if let output, let uid = try? output.uid {
@@ -157,7 +162,8 @@ nonisolated final class SoloistTap: @unchecked Sendable {
         let listener = listener
         var created: AudioDeviceIOProcID?
         let status = AudioDeviceCreateIOProcIDWithBlock(&created, aggregate.id, queue) { _, input, inputTime, _, _ in
-            let host = inputTime.pointee.mFlags.contains(.hostTimeValid)
+            let host =
+                inputTime.pointee.mFlags.contains(.hostTimeValid)
                 ? Double(AudioConvertHostTimeToNanos(inputTime.pointee.mHostTime)) / 1e9
                 : CACurrentMediaTime()
             listener.receive(input, format: audioFormat, hostTime: host)
@@ -165,7 +171,9 @@ nonisolated final class SoloistTap: @unchecked Sendable {
         guard status == noErr, let created else { throw Failure.deviceRefused(status) }
         procID = created
         try aggregate.start(IOProcID: created)
-        log.notice("Pulse tap started on pid \(pid, privacy: .public), \(audioFormat.sampleRate, privacy: .public) Hz, output latency \(self.listener.feed.outputLatency * 1000, format: .fixed(precision: 0), privacy: .public) ms")
+        log.notice(
+            "Pulse tap started on pid \(pid, privacy: .public), \(audioFormat.sampleRate, privacy: .public) Hz, output latency \(self.listener.feed.outputLatency * 1000, format: .fixed(precision: 0), privacy: .public) ms"
+        )
     }
 
     private func teardown() {
@@ -184,7 +192,8 @@ nonisolated final class SoloistTap: @unchecked Sendable {
     private static func latency(of device: AudioHardwareDevice) -> Double {
         let rate = (try? device.nominalSampleRate) ?? 48000
         let stream = ((try? device.streams) ?? []).first { (try? $0.direction) == .output }
-        let frames = ((try? device.outputLatency) ?? 0)
+        let frames =
+            ((try? device.outputLatency) ?? 0)
             + ((try? device.outputSafetyOffset) ?? 0)
             + ((try? device.bufferFrameSize) ?? 0)
             + ((try? stream?.latency) ?? 0)
