@@ -15,7 +15,7 @@ struct MosaicUniforms {
     float treble;
     float age;
     float tile;
-    float pad0;
+    float still;
 };
 
 struct MosaicVertex {
@@ -109,11 +109,11 @@ fragment float4 mosaicFragment(MosaicVertex in [[stage_in]],
     float reach = length(fromCenter);
     float2 random = hash2(found.id + 17.0);
     float delay = saturate(reach * 0.9) * 0.45 + random.x * 0.15;
-    float flip = saturate((uniforms.blend - delay) / 0.4);
+    float flip = uniforms.still > 0.5 ? 0.0 : saturate((uniforms.blend - delay) / 0.4);
     float turn = abs(cos(flip * M_PI_F));
     float3 before = coverColor(previous, artSampler, coverUV, footprint);
     float3 after = coverColor(current, artSampler, coverUV, footprint);
-    float3 color = flip < 0.5 ? before : after;
+    float3 color = uniforms.still > 0.5 ? mix(before, after, smoothstep(0.0, 1.0, uniforms.blend)) : (flip < 0.5 ? before : after);
 
     float luminance = dot(color, float3(0.2126, 0.7152, 0.0722));
     color = max(mix(float3(luminance), color, 1.3), 0.0);

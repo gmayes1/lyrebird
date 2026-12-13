@@ -250,6 +250,7 @@ final class MosaicSurface: NSView, @MainActor CAMetalDisplayLinkDelegate {
         let levels = isFlowing ? pulse?.levels(heardAt: now) ?? .rest : .rest
         renderer.levels = levels
         pulsing = levels != .rest
+        renderer.still = reduceMotion
         renderer.advance(by: elapsed, flowing: isFlowing)
         let headroom = Float(window?.screen?.maximumExtendedDynamicRangeColorComponentValue ?? 1)
         renderer.draw(to: update.drawable, layer: metalLayer, headroom: headroom)

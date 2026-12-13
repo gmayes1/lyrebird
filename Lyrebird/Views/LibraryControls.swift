@@ -11,7 +11,7 @@ struct LikeButton: View {
             Task { await model.setLiked(!liked, track) }
         }
         .labelStyle(.iconOnly)
-        .buttonStyle(PressStyle())
+        .buttonStyle(.press)
         .foregroundStyle(liked ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
         .contentTransition(.symbolEffect(.replace))
         .symbolEffect(.bounce, value: reduce ? false : liked)

@@ -11,6 +11,7 @@ struct CollectionView: View {
     @State private var isLoading = true
     @State private var selection: Set<TrackEntry.ID> = []
     @State private var revealed = false
+    @State private var fetched = false
 
     private var key: String? {
         switch source {
@@ -38,7 +39,7 @@ struct CollectionView: View {
                 List(selection: $selection) {
                     CollectionHeader(collection: collection, symbol: source == .shelf(.liked) ? "heart.fill" : "music.note")
                         .listRowSeparator(.hidden)
-                        .reveal(0, shown: revealed)
+                        .reveal(0, shown: revealed || !fetched)
                     if !collection.isListable {
                         Text("Spotify only lets personal apps list the songs of playlists you made or collaborate on. Play still works and the queue fills in as it plays.")
                             .font(.callout)
@@ -116,6 +117,7 @@ struct CollectionView: View {
                 return
             }
             isLoading = true
+            fetched = true
             switch source {
             case let .shelf(shelf): _ = await model.collection(for: shelf)
             case let .album(album): _ = await model.collection(for: album)
@@ -135,7 +137,7 @@ struct CollectionView: View {
             isLiked: liked.contains(entry.track.uri)
         )
         .listRowSeparator(.hidden)
-        .reveal(entry.number, shown: revealed)
+        .reveal(entry.number, shown: revealed || !fetched)
         .swipeActions(edge: .leading) {
             TrackSwipeLike(track: entry.track, liked: liked.contains(entry.track.uri))
         }
@@ -214,7 +216,7 @@ struct TrackRow: View {
                         .symbolEffect(.variableColor.iterative, isActive: isPlaying && !reduce)
                         .contentTransition(.symbolEffect(.replace))
                         .foregroundStyle(highlight)
-                        .transition(reduce ? .opacity : .scale(scale: 0.6).combined(with: .opacity))
+                        .transition(reduce ? .opacity : .scale(scale: 0.85).combined(with: .opacity))
                 } else {
                     Text(number, format: .number)
                         .foregroundStyle(.tertiary)
@@ -278,17 +280,15 @@ struct ArtworkView: View {
 
 struct AlbumGrid: View {
     var albums: [Album]
-    @State private var revealed = false
 
     var body: some View {
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 144, maximum: 176), spacing: 6)], spacing: 6) {
-                ForEach(albums.enumerated(), id: \.element.id) { index, album in
+                ForEach(albums) { album in
                     NavigationLink(value: album) {
                         AlbumCard(album: album)
                     }
-                    .buttonStyle(PressStyle())
-                    .reveal(index, shown: revealed)
+                    .buttonStyle(.pressCard)
                     .swipeActions(edge: .trailing) {
                         AlbumSwipeSave(album: album, saved: true)
                     }
@@ -299,7 +299,6 @@ struct AlbumGrid: View {
             .padding(.horizontal, Gutter.content - Gutter.card)
         }
         .swipeActionsContainer()
-        .task { revealed = true }
         .overlay {
             if albums.isEmpty {
                 ContentUnavailableView("No Saved Albums", systemImage: "square.stack")

@@ -9,7 +9,7 @@ struct DevicePicker: View {
             open.toggle()
         }
         .labelStyle(.iconOnly)
-        .buttonStyle(PressStyle())
+        .buttonStyle(.press)
         .foregroundStyle(model.playingElsewhere == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
         .help("Play on another device")
         .popover(isPresented: $open, arrowEdge: .top) {
@@ -33,7 +33,7 @@ struct DeviceMenu: View {
                 } else {
                     Button("Refresh", systemImage: "arrow.clockwise") { Task { await model.loadDevices() } }
                         .labelStyle(.iconOnly)
-                        .buttonStyle(PressStyle())
+                        .buttonStyle(.press)
                 }
             }
             .padding(.horizontal, 10)
@@ -59,6 +59,7 @@ struct DeviceMenu: View {
 
 struct DeviceRow: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduce
     var device: ConnectDevice
     @State private var hovering = false
 
@@ -84,7 +85,7 @@ struct DeviceRow: View {
                 Spacer()
                 if device.isActive == true {
                     Image(systemName: "waveform")
-                        .symbolEffect(.variableColor.iterative, isActive: model.player.isPlaying || model.playingElsewhere != nil)
+                        .symbolEffect(.variableColor.iterative, isActive: !reduce && (model.player.isPlaying || model.playingElsewhere != nil))
                         .foregroundStyle(.tint)
                 }
             }
@@ -102,12 +103,16 @@ struct DeviceRow: View {
 
 struct ElsewhereBanner: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
         VStack {
             if let device = model.playingElsewhere {
                 ElsewhereCapsule(device: device)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(reduce ? .opacity : .asymmetric(
+                        insertion: AnyTransition(Rise()).animation(Motion.swap),
+                        removal: AnyTransition(Rise()).animation(Motion.exit)
+                    ))
             }
         }
         .animation(Motion.swap, value: model.playingElsewhere?.name)

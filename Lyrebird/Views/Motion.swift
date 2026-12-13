@@ -2,38 +2,74 @@ import AppKit
 import SwiftUI
 
 enum Motion {
-    static let swap = Animation.spring(duration: 0.5, bounce: 0.15)
+    static let swap = Animation.spring(duration: 0.45, bounce: 0.1)
     static let enter = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.22)
+    static let exit = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.16)
     static let press = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.12)
-    static let move = Animation.timingCurve(0.77, 0, 0.175, 1, duration: 0.36)
+    static let move = Animation.timingCurve(0.77, 0, 0.175, 1, duration: 0.28)
+    static let drawer = Animation.timingCurve(0.32, 0.72, 0, 1, duration: 0.32)
     static let hover = Animation.timingCurve(0.25, 0.1, 0.25, 1, duration: 0.15)
-    static let stagger = 0.018
-    static let staggeredRows = 14
+    static let settle = Animation.spring(duration: 0.4, bounce: 0)
+    static let staggeredRows = 8
+
+    static func staggerDelay(_ index: Int) -> Double {
+        index == 0 ? 0 : 0.03 + 0.022 * Double(index - 1).squareRoot() * 2
+    }
 
     static func swapTransition(reduce: Bool) -> AnyTransition {
         reduce ? .opacity : .asymmetric(
-            insertion: .opacity.combined(with: .scale(scale: 0.96)),
-            removal: .opacity.combined(with: .scale(scale: 1.02))
+            insertion: AnyTransition(Swap(scale: 0.96)).animation(swap),
+            removal: AnyTransition(Swap(scale: 1.02)).animation(exit)
         )
     }
 
     static func riseTransition(reduce: Bool) -> AnyTransition {
         reduce ? .opacity : .asymmetric(
-            insertion: .opacity.combined(with: .offset(y: 8)),
-            removal: .opacity.combined(with: .offset(y: -8))
+            insertion: AnyTransition(Rise()).animation(enter),
+            removal: AnyTransition(Rise()).animation(exit)
         )
+    }
+
+    static func panelTransition(edge: Edge, reduce: Bool) -> AnyTransition {
+        reduce ? .opacity : .move(edge: edge).combined(with: .opacity)
+    }
+}
+
+struct Rise: Transition {
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        content
+            .opacity(phase.isIdentity ? 1 : 0)
+            .offset(y: -phase.value * 6)
+            .blur(radius: phase.isIdentity ? 0 : 3)
+    }
+}
+
+struct Swap: Transition {
+    var scale: CGFloat
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        content
+            .opacity(phase.isIdentity ? 1 : 0)
+            .scaleEffect(phase.isIdentity ? 1 : scale)
+            .blur(radius: phase.isIdentity ? 0 : 6)
     }
 }
 
 struct PressStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduce
+    var scale: CGFloat = 0.9
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed && !reduce ? 0.86 : 1)
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .scaleEffect(configuration.isPressed && !reduce ? scale : 1)
+            .opacity(configuration.isPressed ? 0.8 : 1)
             .animation(Motion.press, value: configuration.isPressed)
     }
+}
+
+extension ButtonStyle where Self == PressStyle {
+    static var press: PressStyle { PressStyle() }
+    static var pressCard: PressStyle { PressStyle(scale: 0.97) }
 }
 
 struct Reveal: ViewModifier {
@@ -46,7 +82,7 @@ struct Reveal: ViewModifier {
         content
             .opacity(shown || !staggered ? 1 : 0)
             .offset(y: shown || reduce || !staggered ? 0 : 6)
-            .animation(staggered ? Motion.enter.delay(reduce ? 0 : Double(index) * Motion.stagger) : nil, value: shown)
+            .animation(staggered ? Motion.enter.delay(reduce ? 0 : Motion.staggerDelay(index)) : nil, value: shown)
     }
 }
 

@@ -1,7 +1,33 @@
+import AppKit
 import SwiftUI
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    var reopen: (() -> Void)?
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        if !hasVisibleWindows { reopen?() }
+        return true
+    }
+}
+
+struct ReopenHook: ViewModifier {
+    @Environment(\.openWindow) private var openWindow
+    var delegate: AppDelegate
+
+    func body(content: Content) -> some View {
+        content.onAppear {
+            delegate.reopen = { [openWindow] in openWindow(id: "main") }
+        }
+    }
+}
 
 @main
 struct LyrebirdApp: App {
+    @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     @State private var model = AppModel()
     @AppStorage("movingSleeve") private var movingSleeve = true
     @AppStorage("beatSync") private var beatSync = true
@@ -10,9 +36,11 @@ struct LyrebirdApp: App {
         Window("Lyrebird", id: "main") {
             RootView()
                 .environment(model)
+                .modifier(ReopenHook(delegate: delegate))
                 .task { await model.launch() }
         }
         .defaultSize(width: 1240, height: 780)
+        .defaultLaunchBehavior(.presented)
         .windowResizability(.contentMinSize)
         .commands {
             CommandMenu("Library") {

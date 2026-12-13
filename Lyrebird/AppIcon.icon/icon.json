@@ -1,81 +1,8 @@
 {
-  "fill": {
-    "linear-gradient": [
-      "srgb:0.25098,0.33333,0.85098,1.00000",
-      "srgb:0.09804,0.10980,0.40000,1.00000"
-    ]
-  },
-  "groups": [
-    {
-      "layers": [
-        {
-          "glass": true,
-          "image-name": "Bird.svg",
-          "name": "Bird"
-        }
-      ],
-      "shadow": {
-        "kind": "neutral",
-        "opacity": 0.45
-      },
-      "translucency": {
-        "enabled": false,
-        "value": 0
-      }
-    },
-    {
-      "layers": [
-        {
-          "glass": true,
-          "image-name": "Strings.svg",
-          "name": "Strings"
-        }
-      ],
-      "shadow": {
-        "kind": "layer-color",
-        "opacity": 0.5
-      },
-      "translucency": {
-        "enabled": true,
-        "value": 0.15
-      }
-    },
-    {
-      "layers": [
-        {
-          "glass": true,
-          "image-name": "Lyrates.svg",
-          "name": "Lyrates"
-        }
-      ],
-      "shadow": {
-        "kind": "layer-color",
-        "opacity": 0.6
-      },
-      "translucency": {
-        "enabled": false,
-        "value": 0
-      }
-    },
-    {
-      "layers": [
-        {
-          "glass": false,
-          "image-name": "Glow.svg",
-          "name": "Glow"
-        }
-      ],
-      "shadow": {
-        "kind": "none",
-        "opacity": 0
-      },
-      "translucency": {
-        "enabled": false,
-        "value": 0
-      }
-    }
+  "fill" : { "automatic-gradient" : "srgb:0.58824,0.70588,0.64706,1.00000" },
+  "groups" : [
+    { "layers" : [ { "glass" : false, "image-name" : "Figure.png", "name" : "Figure" } ], "shadow" : { "kind" : "neutral", "opacity" : 0.35 }, "translucency" : { "enabled" : false, "value" : 0 } },
+    { "layers" : [ { "glass" : false, "image-name" : "Ground.png", "name" : "Ground" } ], "shadow" : { "kind" : "none", "opacity" : 0 }, "translucency" : { "enabled" : false, "value" : 0 } }
   ],
-  "supported-platforms": {
-    "squares": "shared"
-  }
+  "supported-platforms" : { "squares" : "shared" }
 }

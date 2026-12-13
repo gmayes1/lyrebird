@@ -2,6 +2,8 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.scenePhase) private var phase
     @State private var shelf: Shelf? = .liked
     @State private var showsSleeve = true
     @State private var showsSidebar = true
@@ -50,7 +52,10 @@ struct RootView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if model.engine.phase == .idle {
+        if phase == .background {
+            Color.clear
+                .frame(minWidth: minimumWidth, minHeight: 560)
+        } else if model.engine.phase == .idle {
             Color.clear
                 .frame(minWidth: 760, minHeight: 560)
         } else if needsSetup {
@@ -76,7 +81,7 @@ struct RootView: View {
                     .frame(width: Self.sidebarWidth)
                     .glassEffect(.regular, in: .rect(cornerRadius: 26))
                     .glassEffectTransition(.materialize)
-                    .transition(.move(edge: .leading).combined(with: .opacity))
+                    .transition(Motion.panelTransition(edge: .leading, reduce: reduce))
             }
             NavigationStack(path: $model.path) {
                 ShelfView(shelf: shelf ?? .liked)
@@ -102,15 +107,15 @@ struct RootView: View {
                     .frame(width: Self.sleeveWidth)
                     .glassEffect(.regular, in: .rect(cornerRadius: 26))
                     .glassEffectTransition(.materialize)
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
+                    .transition(Motion.panelTransition(edge: .trailing, reduce: reduce))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .padding([.horizontal, .bottom], Self.gap)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(.smooth(duration: 0.3), value: showsSidebar)
-        .animation(.smooth(duration: 0.3), value: showsSleeve)
+        .animation(reduce ? Motion.exit : Motion.drawer, value: showsSidebar)
+        .animation(reduce ? Motion.exit : Motion.drawer, value: showsSleeve)
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Toggle("Sidebar", systemImage: "sidebar.leading", isOn: $showsSidebar)
@@ -119,7 +124,7 @@ struct RootView: View {
             ToolbarItem(placement: .principal) {
                 SearchField(shelf: $shelf, layout: layout)
                     .offset(x: searchOffset)
-                    .animation(.smooth(duration: 0.3), value: searchOffset)
+                    .animation(reduce ? nil : Motion.drawer, value: searchOffset)
             }
             .sharedBackgroundVisibility(.hidden)
             ToolbarItem(placement: .primaryAction) {
@@ -195,6 +200,7 @@ struct PulseSync: ViewModifier {
         let wanted = beatSync && movingSleeve && !reduceMotion && model.player.isPlaying && model.engine.phase == .ready
         content
             .onChange(of: wanted, initial: true) { _, wanted in model.listen(wanted) }
+            .onDisappear { model.listen(false) }
             .onChange(of: model.player.item?.uri) { model.restartPulse() }
             .onChange(of: model.player.seeks) { model.restartPulse() }
     }
@@ -258,7 +264,7 @@ struct Sidebar: View {
                         Spacer()
                         Button("New Playlist", systemImage: "plus") { model.prompt = .create([]) }
                             .labelStyle(.iconOnly)
-                            .buttonStyle(PressStyle())
+                            .buttonStyle(.press)
                             .help("New Playlist")
                             .padding(.trailing, 6)
                             .dropDestination(for: Track.self) { tracks, _ in
@@ -332,7 +338,7 @@ struct SearchField: View {
                     .labelStyle(.iconOnly)
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
-                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
+                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
             }
         }
         .padding(.horizontal, 14)

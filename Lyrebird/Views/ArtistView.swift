@@ -5,6 +5,7 @@ struct ArtistView: View {
     var link: ArtistLink
     @State private var isLoading = true
     @State private var revealed = false
+    @State private var fetched = false
 
     private var page: ArtistPage? {
         model.artistPages[link.id]
@@ -16,20 +17,20 @@ struct ArtistView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 22) {
                         ArtistHeader(page: page, link: link)
-                            .reveal(0, shown: revealed)
+                            .reveal(0, shown: revealed || !fetched)
                         if !page.popular.isEmpty {
                             ArtistSection(title: "Popular") {
                                 PopularList(artist: page.artist.name, tracks: page.popular)
                             }
-                            .reveal(1, shown: revealed)
+                            .reveal(1, shown: revealed || !fetched)
                         }
                         if !page.albums.isEmpty {
                             ArtistSection(title: "Albums") { AlbumShelf(albums: page.albums) }
-                                .reveal(2, shown: revealed)
+                                .reveal(2, shown: revealed || !fetched)
                         }
                         if !page.singles.isEmpty {
                             ArtistSection(title: "Singles and EPs") { AlbumShelf(albums: page.singles) }
-                                .reveal(3, shown: revealed)
+                                .reveal(3, shown: revealed || !fetched)
                         }
                     }
                     .padding(.horizontal, Gutter.content)
@@ -57,6 +58,7 @@ struct ArtistView: View {
                 return
             }
             isLoading = true
+            fetched = true
             _ = await model.artistPage(link)
             isLoading = false
         }
@@ -193,7 +195,7 @@ struct AlbumShelf: View {
                     Button { model.go(to: album) } label: {
                         AlbumCard(album: album)
                     }
-                    .buttonStyle(PressStyle())
+                    .buttonStyle(.pressCard)
                     .contextMenu { AlbumMenu(album: album, saved: saved.contains(album.id)) }
                 }
             }

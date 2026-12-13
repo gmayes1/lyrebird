@@ -92,15 +92,19 @@ struct TransportControls: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.accent) private var accent
     @State private var nextTaps = 0
+    @State private var shuffleTaps = 0
     @State private var backTaps = 0
 
     var body: some View {
         let player = model.player
         VStack(spacing: 4) {
             HStack(spacing: 18) {
-                Button("Shuffle", systemImage: "shuffle") { player.toggleShuffle() }
+                Button("Shuffle", systemImage: "shuffle") {
+                    shuffleTaps += 1
+                    player.toggleShuffle()
+                }
                     .foregroundStyle(player.options.shuffle ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                    .symbolEffect(.bounce, options: .speed(1.4), value: reduce ? false : player.options.shuffle)
+                    .symbolEffect(.bounce, options: .speed(1.4), value: reduce ? 0 : shuffleTaps)
                     .animation(Motion.hover, value: player.options.shuffle)
                 Button("Previous", systemImage: "backward.fill") {
                     backTaps += 1
@@ -127,7 +131,7 @@ struct TransportControls: View {
                 .contentTransition(.symbolEffect(.replace))
                 .animation(Motion.hover, value: player.options.repeatMode)
             }
-            .buttonStyle(PressStyle())
+            .buttonStyle(.press)
             .labelStyle(.iconOnly)
             .disabled(!player.isLoggedIn)
 
@@ -164,7 +168,6 @@ struct VolumePill: View {
 
 struct Scrubber: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var dragged: Double?
 
     var body: some View {
@@ -175,8 +178,6 @@ struct Scrubber: View {
             let seconds = Int(position / 1000)
             HStack(spacing: 8) {
                 Text(Duration.seconds(seconds), format: .time(pattern: .minuteSecond))
-                    .contentTransition(.numericText(value: Double(seconds)))
-                    .animation(reduce || dragged != nil ? nil : .snappy(duration: 0.3), value: seconds)
                 Slider(
                     value: Binding(get: { position }, set: { dragged = $0 }),
                     in: 0 ... max(duration, 1)
@@ -230,7 +231,7 @@ struct SleeveArtwork: View {
         SwapArtwork(url: model.player.item?.cover(), side: SleeveView.artworkSide)
             .scaleEffect(playing || reduce ? 1 : 0.92)
             .shadow(color: .black.opacity(playing ? 0.5 : 0.25), radius: playing ? 24 : 12, y: playing ? 14 : 6)
-            .animation(.spring(duration: 0.6, bounce: 0.25), value: playing)
+            .animation(Motion.settle, value: playing)
             .frame(maxWidth: .infinity)
             .padding(.top, 8)
     }
