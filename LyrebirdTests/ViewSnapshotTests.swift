@@ -37,6 +37,7 @@ struct ViewSnapshotTests {
             rootView:
                 view
                 .environment(AppModel())
+                .environment(\.locale, Locale(identifier: "en_US"))
                 .tint(.orange)
                 .padding(12)
                 .frame(width: width, height: height)
