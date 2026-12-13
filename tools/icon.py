@@ -36,13 +36,15 @@ CX = 512
 base = (CX, 660)
 
 veil = []
-count = 15
+shafts = []
+count = 9
 for k in range(count):
     t = -1 + 2 * k / (count - 1)
-    apex = (CX + 140 * t, 150 + 25 * t * t)
-    end = (CX + 190 * t, 250 + 230 * t * t)
-    pts = curve(base, (CX + 10 * t, 380), (apex[0] + 40 * t, apex[1] - 50), end, 140)
-    veil.append(line(pts, "#F3EFE6", 6))
+    apex = (CX + 140 * t, 165 + 30 * t * t)
+    end = (CX + 170 * t, 270 + 190 * t * t)
+    pts = curve(base, (CX + 150 * t, 500), (apex[0] + 10 * t, apex[1] - 40), end, 140)
+    veil.append(line(pts, "#F3EFE6", 14))
+    shafts.append(pts)
 open(f"{sketch}/Veil.svg", "w").write(svg("\n".join(veil)))
 
 def lyrate(p0, p1, p2, p3, maxw, curl_side):
@@ -84,9 +86,6 @@ def lyrate(p0, p1, p2, p3, maxw, curl_side):
 
 lyr = lyrate((CX, 700), (300, 700), (230, 400), (292, 150), 44, -1)
 lyr += "\n" + lyrate((CX, 700), (724, 700), (794, 400), (732, 150), 44, 1)
-for side in (1, -1):
-    wire = curve(base, (CX + 20 * side, 380), (CX - 120 * side, 150), (CX - 190 * side, 130), 100)
-    lyr += "\n" + line(wire, "#6B5A4E", 7)
 open(f"{sketch}/Lyrates.svg", "w").write(svg(lyr))
 
 bird = """
@@ -131,7 +130,8 @@ lace = (layers["Veil"][..., 3] > 0.35) & ~bird & ~lyr
 solid = bird | lyr
 figure = solid
 outside = ndimage.distance_transform_edt(~figure)
-open_ground = ~figure & ~ndimage.binary_dilation(lace, iterations=5)
+near_lace = ndimage.distance_transform_edt(~lace)
+open_ground = ~figure & (near_lace > 10)
 
 def thin(points, spacing):
     keep, grid = [], {}
@@ -166,10 +166,16 @@ for ex, ey in eyes:
 add([np.array(e, np.float32) for e in eyes], 4)
 add(rows(ndimage.distance_transform_edt(bird), 7, 13, 13, 400, bird & ~eye_zone), 0)
 add(rows(ndimage.distance_transform_edt(lyr), 5, 10, 10, 100, lyr), 0)
-ys, xs = np.nonzero(lace)
-order = rng.permutation(len(xs))
-add(thin(np.stack([xs[order], ys[order]], 1).astype(np.float32), 8), 1)
-add(rows(outside, 7, 99, 12, 8, open_ground), 2)
+for shaft in shafts:
+    pts = np.array([((68 + 0.88 * x) * 2, (40 + 0.88 * y) * 2) for x, y in shaft])
+    steps = np.hypot(*np.diff(pts, axis=0).T)
+    along = np.concatenate([[0], np.cumsum(steps)])
+    for d in np.arange(6, along[-1], 14):
+        p = np.array([np.interp(d, along, pts[:, 0]), np.interp(d, along, pts[:, 1])], np.float32)
+        if lace[int(p[1]), int(p[0])]:
+            add([p], 1)
+add(rows(outside, 7, 99, 12, 8, ~figure & (near_lace > 7)), 2)
+add(rows(near_lace, 13, 99, 14, 14, ~figure & (outside > 4)), 3)
 add(rows(outside, 24, 24, 24, 3000, open_ground), 3)
 
 seeds = np.array(seeds, dtype=np.float64)
@@ -198,9 +204,9 @@ cream = np.array([0.95, 0.92, 0.85])
 tile[kinds == 1] = cream * (0.9 + 0.12 * rng.random((kinds == 1).sum()))[:, None]
 background = kinds == 3
 shade = rng.random(background.sum())
-greens = np.array([[0.09, 0.22, 0.17], [0.12, 0.27, 0.19], [0.06, 0.16, 0.14], [0.10, 0.20, 0.22]])
+greens = np.array([[0.47, 0.60, 0.50], [0.55, 0.66, 0.53], [0.42, 0.56, 0.50], [0.52, 0.63, 0.60]])
 pick = greens[rng.integers(0, len(greens), background.sum())]
-tile[background] = pick * (0.55 + 0.25 * shade[:, None])
+tile[background] = pick * (0.88 + 0.2 * shade[:, None])
 on_earth = earth.ravel()[np.clip(seeds[:, 1].astype(int), 0, S - 1) * S + np.clip(seeds[:, 0].astype(int), 0, S - 1)] & background
 browns = np.array([[0.23, 0.16, 0.11], [0.29, 0.20, 0.13], [0.19, 0.13, 0.09]])
 tile[on_earth] = browns[rng.integers(0, 3, on_earth.sum())] * (0.85 + 0.3 * rng.random((on_earth.sum(), 1)))
@@ -231,7 +237,7 @@ save("Ground", rgb)
 save("Figure", rgb, front_alpha)
 
 icon = {
-  "fill": {"automatic-gradient": "srgb:0.04706,0.10196,0.08235,1.00000"},
+  "fill": {"automatic-gradient": "srgb:0.50000,0.62000,0.53000,1.00000"},
   "groups": [
     {"layers": [{"glass": False, "image-name": "Figure.png", "name": "Figure"}], "shadow": {"kind": "neutral", "opacity": 0.4}, "translucency": {"enabled": False, "value": 0}},
     {"layers": [{"glass": False, "image-name": "Ground.png", "name": "Ground"}], "shadow": {"kind": "none", "opacity": 0}, "translucency": {"enabled": False, "value": 0}}
