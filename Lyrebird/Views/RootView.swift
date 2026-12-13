@@ -3,6 +3,7 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.scenePhase) private var phase
     @State private var shelf: Shelf? = .liked
     @State private var showsSleeve = true
     @State private var showsSidebar = true
@@ -51,7 +52,10 @@ struct RootView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if model.engine.phase == .idle {
+        if phase == .background {
+            Color.clear
+                .frame(minWidth: minimumWidth, minHeight: 560)
+        } else if model.engine.phase == .idle {
             Color.clear
                 .frame(minWidth: 760, minHeight: 560)
         } else if needsSetup {
@@ -196,6 +200,7 @@ struct PulseSync: ViewModifier {
         let wanted = beatSync && movingSleeve && !reduceMotion && model.player.isPlaying && model.engine.phase == .ready
         content
             .onChange(of: wanted, initial: true) { _, wanted in model.listen(wanted) }
+            .onDisappear { model.listen(false) }
             .onChange(of: model.player.item?.uri) { model.restartPulse() }
             .onChange(of: model.player.seeks) { model.restartPulse() }
     }

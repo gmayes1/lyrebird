@@ -123,6 +123,7 @@ final class AppModel {
     @ObservationIgnored let pulse = PulseFeed()
     @ObservationIgnored private lazy var tap = SoloistTap(feed: pulse)
     @ObservationIgnored private var tappedPID: pid_t?
+    @ObservationIgnored private var launched = false
 
     var player: PlayerModel { engine.player }
 
@@ -152,7 +153,8 @@ final class AppModel {
     }
 
     func launch() async {
-        guard !Self.isHostingTests else { return }
+        guard !Self.isHostingTests, !launched else { return }
+        launched = true
         if account.isSignedIn, let cached = LibraryStore.load() {
             restore(cached)
         }
