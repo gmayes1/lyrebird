@@ -90,7 +90,7 @@ struct CollectionView: View {
                     if let first = chosen.first {
                         Button("Play") { model.play(first, in: collection) }
                         Button("Add ^[\(chosen.count) song](inflect: true) to Queue") {
-                            chosen.forEach { model.player.enqueue(uri: $0.uri) }
+                            for track in chosen { model.player.enqueue(uri: track.uri) }
                         }
                         Divider()
                         TrackMenu(tracks: chosen)
@@ -490,7 +490,7 @@ struct SearchView: View {
             if let first = chosen.first {
                 Button("Play") { model.play(first, in: nil) }
                 Button("Add ^[\(chosen.count) song](inflect: true) to Queue") {
-                    chosen.forEach { model.player.enqueue(uri: $0.uri) }
+                    for track in chosen { model.player.enqueue(uri: track.uri) }
                 }
                 Divider()
                 TrackMenu(tracks: chosen)
