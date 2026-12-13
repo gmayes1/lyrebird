@@ -1,56 +1,19 @@
 {
   "fill": {
-    "linear-gradient": [
-      "srgb:0.17647,0.23922,0.18431,1.00000",
-      "srgb:0.06275,0.08627,0.06667,1.00000"
-    ]
+    "automatic-gradient": "srgb:0.04706,0.10196,0.08235,1.00000"
   },
   "groups": [
     {
       "layers": [
         {
           "glass": false,
-          "image-name": "Veil.svg",
-          "name": "Veil"
+          "image-name": "Figure.png",
+          "name": "Figure"
         }
       ],
       "shadow": {
         "kind": "neutral",
-        "opacity": 0.35
-      },
-      "translucency": {
-        "enabled": true,
-        "value": 0.2
-      }
-    },
-    {
-      "layers": [
-        {
-          "glass": true,
-          "image-name": "Lyrates.svg",
-          "name": "Lyrates"
-        }
-      ],
-      "shadow": {
-        "kind": "neutral",
-        "opacity": 0.5
-      },
-      "translucency": {
-        "enabled": false,
-        "value": 0
-      }
-    },
-    {
-      "layers": [
-        {
-          "glass": true,
-          "image-name": "Bird.svg",
-          "name": "Bird"
-        }
-      ],
-      "shadow": {
-        "kind": "neutral",
-        "opacity": 0.5
+        "opacity": 0.4
       },
       "translucency": {
         "enabled": false,
@@ -61,8 +24,8 @@
       "layers": [
         {
           "glass": false,
-          "image-name": "Mound.svg",
-          "name": "Mound"
+          "image-name": "Ground.png",
+          "name": "Ground"
         }
       ],
       "shadow": {
