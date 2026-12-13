@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		01436BB4B9D73D40BCB354A9 /* albumCard.1.png in Resources */ = {isa = PBXBuildFile; fileRef = 2CB01240FC10425163816FCB /* albumCard.1.png */; };
 		02E07CFAFE73D57C1874BBAE /* ArtistView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCE236D3AAE88AAD634427BE /* ArtistView.swift */; };
 		0423A1E94DD07338F4AE32AB /* SoloistTap.swift in Sources */ = {isa = PBXBuildFile; fileRef = AED6EF2DE5DB327A0CF5AA73 /* SoloistTap.swift */; };
 		042A47C289ABFB067C9EC741 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 2CB0F868C721384B9E5E04EB /* AppIcon.icon */; };
@@ -22,15 +23,21 @@
 		3EE2FDB73E6BEF87A2E45896 /* SoloistEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B47B0847D297BDB9387728E /* SoloistEngine.swift */; };
 		472C27B7462E956DB02B8632 /* DevicePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 410EDC7337B5E0E4D729EA92 /* DevicePicker.swift */; };
 		5403872F5F4E9D353A517376 /* PulseAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54299C387C8E7F7771037AA2 /* PulseAnalyzer.swift */; };
+		5DA59639684FA6E2221A4BBE /* NetworkConsole.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03E3D169BE267B8EC3B23603 /* NetworkConsole.swift */; };
 		60FCE95AB16FD4CB527716FF /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAA054269056B64739E9702F /* AppModel.swift */; };
+		653D604F6F480D157808F5AD /* trackRow-name-isCurrent-isPlaying-isLiked.idle.png in Resources */ = {isa = PBXBuildFile; fileRef = 244751642020DBDD31E336BD /* trackRow-name-isCurrent-isPlaying-isLiked.idle.png */; };
 		6AAE59D2CF3223D8769C9AA7 /* PulseFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22013272871DF0B185975517 /* PulseFeed.swift */; };
 		7A826B1D2B4EFAB428708F57 /* FilePulse.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B7A9C276AB7FD0BF644EEC1 /* FilePulse.swift */; };
+		8195204D911F30DE7CEEB6EB /* ViewSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDAA06F75969A2AB4E9F7EB5 /* ViewSnapshotTests.swift */; };
 		83BCE0D761AEC0601AC1C269 /* CatalogModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40C37A33889326947DB2B54A /* CatalogModels.swift */; };
 		852B1EB21B9281609DD12471 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCDB456AF126DA8F8811FC8C /* RootView.swift */; };
 		88DB867031FFC5E9BFE3F8D5 /* CollectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47D68F02A754C473EC4CE71E /* CollectionView.swift */; };
+		8F0F7C0B1389FEB416A36712 /* artistFacts.1.png in Resources */ = {isa = PBXBuildFile; fileRef = F6E67EAACFDF4CCC9FE8622C /* artistFacts.1.png */; };
+		92B316248D001DC76824220C /* trackRow-name-isCurrent-isPlaying-isLiked.paused.png in Resources */ = {isa = PBXBuildFile; fileRef = D59BEDD96FFB4A9F6D28C478 /* trackRow-name-isCurrent-isPlaying-isLiked.paused.png */; };
 		9A3A213A51660097D35D296C /* LyrebirdApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 736CB77B860CD4EAAAB7C813 /* LyrebirdApp.swift */; };
 		AB183DE38C04F20977745C8B /* PlayerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFED61A04D0D5C8BE56F5BF5 /* PlayerModel.swift */; };
 		BA752775EF43FABEDBA9E75A /* MosaicView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1F657BF6C9756D05C8D0B8 /* MosaicView.swift */; };
+		BF3FEBE44748E59046DF4F86 /* artworkPlaceholder.1.png in Resources */ = {isa = PBXBuildFile; fileRef = 01A973E170FD7501F789BC87 /* artworkPlaceholder.1.png */; };
 		C33C42F29221924BF12EF831 /* SoloistInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CF20245C01F2420E04064E8 /* SoloistInstaller.swift */; };
 		C7ADF172B100BBD8618FCDA6 /* NowPlayingBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3602CAE8FCB18A627B5643A4 /* NowPlayingBridge.swift */; };
 		C85D2D5B6B7BA41E1607E412 /* LyrebirdTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B27AA7E90270001C8A73253 /* LyrebirdTests.swift */; };
@@ -38,10 +45,12 @@
 		D0DC1178C1C5C49239CBD1C4 /* PKCE.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9A9FABEEE7A973F6EB1C095 /* PKCE.swift */; };
 		D2FE46E6872DE8F1794528F4 /* SoloistSocket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B4B867707B30177707ABEB1 /* SoloistSocket.swift */; };
 		DC18EF60BDC1135498ECBFEC /* Mosaic.metal in Sources */ = {isa = PBXBuildFile; fileRef = 4E8C5423C0BD9F4B464061D2 /* Mosaic.metal */; };
+		E085DB22A5B89F2E588CD12C /* trackRow-name-isCurrent-isPlaying-isLiked.playing.png in Resources */ = {isa = PBXBuildFile; fileRef = EACB22EDBDD5D6F44E150D05 /* trackRow-name-isCurrent-isPlaying-isLiked.playing.png */; };
 		E182E83350E341751A6621CC /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = F685D2DBD986FBFFE805F8EC /* Keychain.swift */; };
 		ECFFD7BDC3A99EBF459D4760 /* Accent.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE2F8FC16DE2EC165F8AE091 /* Accent.swift */; };
 		F1C506055D36D4A457608312 /* SetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C524C4CF01C09952C8B7C1D /* SetupView.swift */; };
 		F3797F5D4CA96DEB007F6A6D /* LibraryControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEE59B4E42D9D6EC6325B9A3 /* LibraryControls.swift */; };
+		F5B1237D16FB7B06BB440254 /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 5E6DF199CBACBA79D39D01F8 /* SnapshotTesting */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -55,12 +64,16 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		01A973E170FD7501F789BC87 /* artworkPlaceholder.1.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = artworkPlaceholder.1.png; sourceTree = "<group>"; };
 		036D8BE3D37AAF1C98E61410 /* Motion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Motion.swift; sourceTree = "<group>"; };
+		03E3D169BE267B8EC3B23603 /* NetworkConsole.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkConsole.swift; sourceTree = "<group>"; };
 		1B4B867707B30177707ABEB1 /* SoloistSocket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoloistSocket.swift; sourceTree = "<group>"; };
 		22013272871DF0B185975517 /* PulseFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PulseFeed.swift; sourceTree = "<group>"; };
+		244751642020DBDD31E336BD /* trackRow-name-isCurrent-isPlaying-isLiked.idle.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "trackRow-name-isCurrent-isPlaying-isLiked.idle.png"; sourceTree = "<group>"; };
 		257245400175D8812CEFF9D7 /* LyrebirdTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LyrebirdTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		28B5A3073AF5BED196C60FF8 /* Transfer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transfer.swift; sourceTree = "<group>"; };
 		2C524C4CF01C09952C8B7C1D /* SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupView.swift; sourceTree = "<group>"; };
+		2CB01240FC10425163816FCB /* albumCard.1.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = albumCard.1.png; sourceTree = "<group>"; };
 		2CB0F868C721384B9E5E04EB /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		2CF20245C01F2420E04064E8 /* SoloistInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoloistInstaller.swift; sourceTree = "<group>"; };
 		2FDCE9A76F1A1C08D96E2858 /* SpotifyAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotifyAccount.swift; sourceTree = "<group>"; };
@@ -87,13 +100,28 @@
 		BF5B38A6BDE8B1346060E8AA /* MosaicRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MosaicRenderer.swift; sourceTree = "<group>"; };
 		BFED61A04D0D5C8BE56F5BF5 /* PlayerModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerModel.swift; sourceTree = "<group>"; };
 		CCE236D3AAE88AAD634427BE /* ArtistView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistView.swift; sourceTree = "<group>"; };
+		D59BEDD96FFB4A9F6D28C478 /* trackRow-name-isCurrent-isPlaying-isLiked.paused.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "trackRow-name-isCurrent-isPlaying-isLiked.paused.png"; sourceTree = "<group>"; };
 		D9A9FABEEE7A973F6EB1C095 /* PKCE.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PKCE.swift; sourceTree = "<group>"; };
+		EACB22EDBDD5D6F44E150D05 /* trackRow-name-isCurrent-isPlaying-isLiked.playing.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "trackRow-name-isCurrent-isPlaying-isLiked.playing.png"; sourceTree = "<group>"; };
 		ECD1BC072561E3F7632A0690 /* Lyrebird.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Lyrebird.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F422B4F05DA91DA781C52ECA /* LoopbackRedirect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoopbackRedirect.swift; sourceTree = "<group>"; };
 		F685D2DBD986FBFFE805F8EC /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
+		F6E67EAACFDF4CCC9FE8622C /* artistFacts.1.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = artistFacts.1.png; sourceTree = "<group>"; };
 		FAA054269056B64739E9702F /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		FCDB456AF126DA8F8811FC8C /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		FDAA06F75969A2AB4E9F7EB5 /* ViewSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewSnapshotTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		DB66C54567B8F1A12B7D304A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F5B1237D16FB7B06BB440254 /* SnapshotTesting in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		178F94A3D6AC68B0B064B2C5 /* Views */ = {
@@ -140,6 +168,7 @@
 				736CB77B860CD4EAAAB7C813 /* LyrebirdApp.swift */,
 				756456B22166FBDD7E98582B /* Account */,
 				DA1D2AEF72C6272EE5D4090B /* Catalog */,
+				EF481202ADD11A346581D6C5 /* Debug */,
 				E1DBEB4332B87AE926F7B709 /* Mosaic */,
 				1D3F0392A4F3065F091B4AB5 /* Player */,
 				2455B134C8A38AFFB8AC3EBB /* Pulse */,
@@ -160,6 +189,19 @@
 			path = Account;
 			sourceTree = "<group>";
 		};
+		9120183AB918A6EDD5059BAC /* ViewSnapshotTests */ = {
+			isa = PBXGroup;
+			children = (
+				2CB01240FC10425163816FCB /* albumCard.1.png */,
+				F6E67EAACFDF4CCC9FE8622C /* artistFacts.1.png */,
+				01A973E170FD7501F789BC87 /* artworkPlaceholder.1.png */,
+				244751642020DBDD31E336BD /* trackRow-name-isCurrent-isPlaying-isLiked.idle.png */,
+				D59BEDD96FFB4A9F6D28C478 /* trackRow-name-isCurrent-isPlaying-isLiked.paused.png */,
+				EACB22EDBDD5D6F44E150D05 /* trackRow-name-isCurrent-isPlaying-isLiked.playing.png */,
+			);
+			path = ViewSnapshotTests;
+			sourceTree = "<group>";
+		};
 		A1D38E64344122D091BF9F0C /* Soloist */ = {
 			isa = PBXGroup;
 			children = (
@@ -178,6 +220,14 @@
 				E9ACA43DE66B1A1E8257134F /* LyrebirdTests */,
 				E2FBFBA447849594F82D2524 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		B3E233E0E53DC17AA270F962 /* __Snapshots__ */ = {
+			isa = PBXGroup;
+			children = (
+				9120183AB918A6EDD5059BAC /* ViewSnapshotTests */,
+			);
+			path = __Snapshots__;
 			sourceTree = "<group>";
 		};
 		DA1D2AEF72C6272EE5D4090B /* Catalog */ = {
@@ -216,8 +266,18 @@
 			isa = PBXGroup;
 			children = (
 				9B27AA7E90270001C8A73253 /* LyrebirdTests.swift */,
+				FDAA06F75969A2AB4E9F7EB5 /* ViewSnapshotTests.swift */,
+				B3E233E0E53DC17AA270F962 /* __Snapshots__ */,
 			);
 			path = LyrebirdTests;
+			sourceTree = "<group>";
+		};
+		EF481202ADD11A346581D6C5 /* Debug */ = {
+			isa = PBXGroup;
+			children = (
+				03E3D169BE267B8EC3B23603 /* NetworkConsole.swift */,
+			);
+			path = Debug;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -233,6 +293,8 @@
 			buildRules = (
 			);
 			dependencies = (
+				511C022B4DFB3BE385F91376 /* PBXTargetDependency */,
+				B336504BFB3028FBDD40B03C /* PBXTargetDependency */,
 			);
 			name = Lyrebird;
 			packageProductDependencies = (
@@ -246,6 +308,8 @@
 			buildConfigurationList = 6F5385359F0A24E6D3C2A5A7 /* Build configuration list for PBXNativeTarget "LyrebirdTests" */;
 			buildPhases = (
 				002BAA2ED5AA1DA7F1933A4D /* Sources */,
+				27999BC7A9815B5FA58E31EF /* Resources */,
+				DB66C54567B8F1A12B7D304A /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -254,6 +318,7 @@
 			);
 			name = LyrebirdTests;
 			packageProductDependencies = (
+				5E6DF199CBACBA79D39D01F8 /* SnapshotTesting */,
 			);
 			productName = LyrebirdTests;
 			productReference = 257245400175D8812CEFF9D7 /* LyrebirdTests.xctest */;
@@ -286,6 +351,10 @@
 			);
 			mainGroup = AA87ABC823747BCD9D85106E;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				AF6732A77AED85044BDBD054 /* XCRemoteSwiftPackageReference "Pulse" */,
+				D3D409EF4EB481BD6E418717 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = E2FBFBA447849594F82D2524 /* Products */;
 			projectDirPath = "";
@@ -298,6 +367,19 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		27999BC7A9815B5FA58E31EF /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				01436BB4B9D73D40BCB354A9 /* albumCard.1.png in Resources */,
+				8F0F7C0B1389FEB416A36712 /* artistFacts.1.png in Resources */,
+				BF3FEBE44748E59046DF4F86 /* artworkPlaceholder.1.png in Resources */,
+				653D604F6F480D157808F5AD /* trackRow-name-isCurrent-isPlaying-isLiked.idle.png in Resources */,
+				92B316248D001DC76824220C /* trackRow-name-isCurrent-isPlaying-isLiked.paused.png in Resources */,
+				E085DB22A5B89F2E588CD12C /* trackRow-name-isCurrent-isPlaying-isLiked.playing.png in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		B4EC62CFCCF600F7E44E6565 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -314,6 +396,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C85D2D5B6B7BA41E1607E412 /* LyrebirdTests.swift in Sources */,
+				8195204D911F30DE7CEEB6EB /* ViewSnapshotTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -338,6 +421,7 @@
 				CF3B5D1BC9A0AA46206F8EA4 /* MosaicRenderer.swift in Sources */,
 				BA752775EF43FABEDBA9E75A /* MosaicView.swift in Sources */,
 				083B41823A7D525E5EA3DFA5 /* Motion.swift in Sources */,
+				5DA59639684FA6E2221A4BBE /* NetworkConsole.swift in Sources */,
 				C7ADF172B100BBD8618FCDA6 /* NowPlayingBridge.swift in Sources */,
 				D0DC1178C1C5C49239CBD1C4 /* PKCE.swift in Sources */,
 				AB183DE38C04F20977745C8B /* PlayerModel.swift in Sources */,
@@ -360,6 +444,14 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		511C022B4DFB3BE385F91376 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			productRef = "TEMP_63C0C22E-E833-4F30-9702-4B826D5E23F9" /* Pulse */;
+		};
+		B336504BFB3028FBDD40B03C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			productRef = "TEMP_F8FA6A42-B9F2-4944-A809-6C55E0779696" /* PulseProxy */;
+		};
 		CF46ECDA5BDBA560F3AC94FA /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 0827E98E85BD8235C53A7486 /* Lyrebird */;
@@ -400,6 +492,8 @@
 					"@executable_path/../Frameworks",
 				);
 				MTL_FAST_MATH = YES;
+				OTHER_LDFLAGS = "$(inherited) $(BUILT_PRODUCTS_DIR)/Pulse.o $(BUILT_PRODUCTS_DIR)/PulseProxy.o $(BUILT_PRODUCTS_DIR)/PulseObjCHelpers.o";
+				OTHER_SWIFT_FLAGS = "$(inherited) -Xcc -fmodule-map-file=$(GENERATED_MODULEMAP_DIR)/PulseObjCHelpers.modulemap";
 				PRODUCT_BUNDLE_IDENTIFIER = com.maderastudios.lyrebird;
 				SDKROOT = macosx;
 			};
@@ -565,6 +659,7 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/../Frameworks",
 				);
+				OTHER_SWIFT_FLAGS = "$(inherited) -Xcc -fmodule-map-file=$(GENERATED_MODULEMAP_DIR)/PulseObjCHelpers.modulemap";
 				PRODUCT_BUNDLE_IDENTIFIER = com.maderastudios.lyrebird.tests;
 				SDKROOT = macosx;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Lyrebird.app/Contents/MacOS/Lyrebird";
@@ -602,6 +697,43 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		AF6732A77AED85044BDBD054 /* XCRemoteSwiftPackageReference "Pulse" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/kean/Pulse";
+			requirement = {
+				kind = exactVersion;
+				version = 5.2.3;
+			};
+		};
+		D3D409EF4EB481BD6E418717 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/pointfreeco/swift-snapshot-testing";
+			requirement = {
+				kind = exactVersion;
+				version = 1.19.7;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		5E6DF199CBACBA79D39D01F8 /* SnapshotTesting */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D3D409EF4EB481BD6E418717 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */;
+			productName = SnapshotTesting;
+		};
+		"TEMP_63C0C22E-E833-4F30-9702-4B826D5E23F9" /* Pulse */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AF6732A77AED85044BDBD054 /* XCRemoteSwiftPackageReference "Pulse" */;
+			productName = Pulse;
+		};
+		"TEMP_F8FA6A42-B9F2-4944-A809-6C55E0779696" /* PulseProxy */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AF6732A77AED85044BDBD054 /* XCRemoteSwiftPackageReference "Pulse" */;
+			productName = PulseProxy;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 3EDAC238D6B5DDAB7F8D20FF /* Project object */;
 }

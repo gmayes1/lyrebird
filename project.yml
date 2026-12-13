@@ -4,6 +4,13 @@ options:
   deploymentTarget:
     macOS: "27.0"
   createIntermediateGroups: true
+packages:
+  Pulse:
+    url: https://github.com/kean/Pulse
+    exactVersion: 5.2.3
+  SnapshotTesting:
+    url: https://github.com/pointfreeco/swift-snapshot-testing
+    exactVersion: 1.19.7
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -17,6 +24,13 @@ targets:
     type: application
     platform: macOS
     sources: [Lyrebird]
+    dependencies:
+      - package: Pulse
+        product: Pulse
+        link: false
+      - package: Pulse
+        product: PulseProxy
+        link: false
     info:
       path: Lyrebird/Info.plist
       properties:
@@ -38,6 +52,10 @@ targets:
         GENERATE_INFOPLIST_FILE: "NO"
         MTL_FAST_MATH: "YES"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      configs:
+        Debug:
+          OTHER_LDFLAGS: $(inherited) $(BUILT_PRODUCTS_DIR)/Pulse.o $(BUILT_PRODUCTS_DIR)/PulseProxy.o $(BUILT_PRODUCTS_DIR)/PulseObjCHelpers.o
+          OTHER_SWIFT_FLAGS: $(inherited) -Xcc -fmodule-map-file=$(GENERATED_MODULEMAP_DIR)/PulseObjCHelpers.modulemap
     scheme:
       testTargets: [LyrebirdTests]
   LyrebirdTests:
@@ -46,9 +64,14 @@ targets:
     sources: [LyrebirdTests]
     dependencies:
       - target: Lyrebird
+      - package: SnapshotTesting
+        product: SnapshotTesting
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.maderastudios.lyrebird.tests
         GENERATE_INFOPLIST_FILE: "YES"
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Lyrebird.app/Contents/MacOS/Lyrebird"
         BUNDLE_LOADER: "$(TEST_HOST)"
+      configs:
+        Debug:
+          OTHER_SWIFT_FLAGS: $(inherited) -Xcc -fmodule-map-file=$(GENERATED_MODULEMAP_DIR)/PulseObjCHelpers.modulemap
