@@ -21,7 +21,8 @@ nonisolated struct SoloistBuild: Codable, Sendable, Equatable {
         guard words.count > 1, words[0].lowercased().contains("soloist") else { return nil }
         var built: Date?
         if let index = words.firstIndex(of: "build"), words.indices.contains(index + 1),
-           let seconds = TimeInterval(words[index + 1]), seconds > 1_500_000_000 {
+            let seconds = TimeInterval(words[index + 1]), seconds > 1_500_000_000
+        {
             built = Date(timeIntervalSince1970: seconds)
         }
         return SoloistBuild(version: String(words[1]), built: built)
@@ -30,14 +31,15 @@ nonisolated struct SoloistBuild: Codable, Sendable, Equatable {
 
 nonisolated enum SoloistInstaller {
     static let archive = URL(string: "https://soloist-builds.spotifycdn.com/soloist_release_osx_arm64.tar.gz")!
-    static let downloads = URL(string: "https://developer.spotify.com/documentation/soloist/reference/downloads-and-updates")!
+    static let downloads = URL(
+        string: "https://developer.spotify.com/documentation/soloist/reference/downloads-and-updates")!
 
     static let requirement = """
-    anchor apple generic and identifier "com.spotify.soloist" \
-    and certificate 1[field.1.2.840.113635.100.6.2.6] exists \
-    and certificate leaf[field.1.2.840.113635.100.6.1.13] exists \
-    and certificate leaf[subject.OU] = "2FNC3A47ZF"
-    """
+        anchor apple generic and identifier "com.spotify.soloist" \
+        and certificate 1[field.1.2.840.113635.100.6.2.6] exists \
+        and certificate leaf[field.1.2.840.113635.100.6.1.13] exists \
+        and certificate leaf[subject.OU] = "2FNC3A47ZF"
+        """
 
     enum Failure: LocalizedError {
         case download(Int)
@@ -48,7 +50,7 @@ nonisolated enum SoloistInstaller {
 
         var errorDescription: String? {
             switch self {
-            case let .download(status): "Spotify's server answered \(status) for the Soloist download."
+            case .download(let status): "Spotify's server answered \(status) for the Soloist download."
             case .unpack: "The Soloist archive could not be unpacked."
             case .signature: "The downloaded player is not signed by Spotify, so it was not kept."
             case .version: "The downloaded player did not report a version."
@@ -118,7 +120,7 @@ nonisolated enum SoloistInstaller {
         var code: SecStaticCode?
         var required: SecRequirement?
         guard SecStaticCodeCreateWithPath(executable as CFURL, [], &code) == errSecSuccess, let code,
-              SecRequirementCreateWithString(requirement as CFString, [], &required) == errSecSuccess, let required
+            SecRequirementCreateWithString(requirement as CFString, [], &required) == errSecSuccess, let required
         else { return false }
         let flags = SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSStrictValidate)
         return SecStaticCodeCheckValidity(code, flags, required) == errSecSuccess

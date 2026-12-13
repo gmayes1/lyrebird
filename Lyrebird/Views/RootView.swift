@@ -19,10 +19,11 @@ struct RootView: View {
     }
 
     private var minimumWidth: CGFloat {
-        Self.mainMinWidth + Self.gap * 2 + (showsSidebar ? Self.sidebarWidth + Self.gap : 0) + (showsSleeve ? Self.sleeveWidth + Self.gap : 0)
+        Self.mainMinWidth + Self.gap * 2 + (showsSidebar ? Self.sidebarWidth + Self.gap : 0)
+            + (showsSleeve ? Self.sleeveWidth + Self.gap : 0)
     }
     #if DEBUG
-    @State private var filePulse: FilePulse?
+        @State private var filePulse: FilePulse?
     #endif
 
     private var needsSetup: Bool {
@@ -35,19 +36,22 @@ struct RootView: View {
 
     var body: some View {
         #if DEBUG
-        if let path = ProcessInfo.processInfo.environment["LYREBIRD_SLEEVE_PREVIEW"] {
-            MosaicView(artwork: URL(filePath: path), isPlaying: ProcessInfo.processInfo.environment["LYREBIRD_SLEEVE_PAUSED"] == nil, pulse: model.pulse)
+            if let path = ProcessInfo.processInfo.environment["LYREBIRD_SLEEVE_PREVIEW"] {
+                MosaicView(
+                    artwork: URL(filePath: path),
+                    isPlaying: ProcessInfo.processInfo.environment["LYREBIRD_SLEEVE_PAUSED"] == nil, pulse: model.pulse
+                )
                 .ignoresSafeArea()
                 .task {
                     guard let file = ProcessInfo.processInfo.environment["LYREBIRD_PULSE_FILE"] else { return }
                     filePulse = try? FilePulse(url: URL(filePath: file), feed: model.pulse)
                     try? filePulse?.start()
                 }
-        } else {
-            content
-        }
+            } else {
+                content
+            }
         #else
-        content
+            content
         #endif
     }
 
@@ -74,43 +78,43 @@ struct RootView: View {
     private var browser: some View {
         @Bindable var model = model
         return GlassEffectContainer(spacing: 0) {
-        HStack(spacing: Self.gap) {
-            if showsSidebar {
-                Sidebar(shelf: $shelf)
-                    .padding(.vertical, 8)
-                    .frame(width: Self.sidebarWidth)
-                    .glassEffect(.regular, in: .rect(cornerRadius: 26))
-                    .glassEffectTransition(.materialize)
-                    .transition(Motion.panelTransition(edge: .leading, reduce: reduce))
+            HStack(spacing: Self.gap) {
+                if showsSidebar {
+                    Sidebar(shelf: $shelf)
+                        .padding(.vertical, 8)
+                        .frame(width: Self.sidebarWidth)
+                        .glassEffect(.regular, in: .rect(cornerRadius: 26))
+                        .glassEffectTransition(.materialize)
+                        .transition(Motion.panelTransition(edge: .leading, reduce: reduce))
+                }
+                NavigationStack(path: $model.path) {
+                    ShelfView(shelf: shelf ?? .liked)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .navigationDestination(for: Album.self) { album in
+                            CollectionView(source: .album(album))
+                        }
+                        .navigationDestination(for: Playlist.self) { playlist in
+                            CollectionView(source: .shelf(.playlist(playlist)))
+                        }
+                        .navigationDestination(for: ArtistLink.self) { artist in
+                            ArtistView(link: artist)
+                        }
+                }
+                .safeAreaBar(edge: .bottom, spacing: 0) {
+                    TransportBar()
+                }
+                .scrollEdgeEffectStyle(.soft, for: .all)
+                .frame(minWidth: Self.mainMinWidth, maxWidth: .infinity, maxHeight: .infinity)
+                .onGeometryChange(for: CGFloat.self, of: \.size.width) { layout.mainWidth = $0 }
+                if showsSleeve {
+                    SleeveView()
+                        .frame(width: Self.sleeveWidth)
+                        .glassEffect(.regular, in: .rect(cornerRadius: 26))
+                        .glassEffectTransition(.materialize)
+                        .transition(Motion.panelTransition(edge: .trailing, reduce: reduce))
+                }
             }
-            NavigationStack(path: $model.path) {
-                ShelfView(shelf: shelf ?? .liked)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .navigationDestination(for: Album.self) { album in
-                        CollectionView(source: .album(album))
-                    }
-                    .navigationDestination(for: Playlist.self) { playlist in
-                        CollectionView(source: .shelf(.playlist(playlist)))
-                    }
-                    .navigationDestination(for: ArtistLink.self) { artist in
-                        ArtistView(link: artist)
-                    }
-            }
-            .safeAreaBar(edge: .bottom, spacing: 0) {
-                TransportBar()
-            }
-            .scrollEdgeEffectStyle(.soft, for: .all)
-            .frame(minWidth: Self.mainMinWidth, maxWidth: .infinity, maxHeight: .infinity)
-            .onGeometryChange(for: CGFloat.self, of: \.size.width) { layout.mainWidth = $0 }
-            if showsSleeve {
-                SleeveView()
-                    .frame(width: Self.sleeveWidth)
-                    .glassEffect(.regular, in: .rect(cornerRadius: 26))
-                    .glassEffectTransition(.materialize)
-                    .transition(Motion.panelTransition(edge: .trailing, reduce: reduce))
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .padding([.horizontal, .bottom], Self.gap)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -178,8 +182,11 @@ struct CoverStyle: ViewModifier {
             .tint(accent?.color)
             .animation(.easeInOut(duration: 1.2), value: accent)
             .background {
-                MosaicView(artwork: cover, isPlaying: model.player.isPlaying && movingSleeve, pulse: beatSync ? model.pulse : nil)
-                    .ignoresSafeArea()
+                MosaicView(
+                    artwork: cover, isPlaying: model.player.isPlaying && movingSleeve,
+                    pulse: beatSync ? model.pulse : nil
+                )
+                .ignoresSafeArea()
             }
             .task(id: cover) {
                 guard let cover else { return }

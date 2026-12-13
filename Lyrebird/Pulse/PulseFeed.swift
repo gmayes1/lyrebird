@@ -43,14 +43,19 @@ nonisolated enum TempoCheck {
         var start = 0
         while start < samples.count {
             let length = min(chunk, samples.count - start)
-            let slice = samples[start ..< start + length]
-            guard let buffer = try? AVReadOnlyAudioPCMBuffer(format: format, frameCapacity: length, initializingWith: { list in
-                let audio = UnsafeMutableAudioBufferListPointer(list)
-                slice.withUnsafeBufferPointer { source in
-                    audio[0].mData?.copyMemory(from: source.baseAddress!, byteCount: length * MemoryLayout<Float>.size)
-                }
-                audio[0].mDataByteSize = UInt32(length * MemoryLayout<Float>.size)
-            }) else { return nil }
+            let slice = samples[start..<start + length]
+            guard
+                let buffer = try? AVReadOnlyAudioPCMBuffer(
+                    format: format, frameCapacity: length,
+                    initializingWith: { list in
+                        let audio = UnsafeMutableAudioBufferListPointer(list)
+                        slice.withUnsafeBufferPointer { source in
+                            audio[0].mData?.copyMemory(
+                                from: source.baseAddress!, byteCount: length * MemoryLayout<Float>.size)
+                        }
+                        audio[0].mDataByteSize = UInt32(length * MemoryLayout<Float>.size)
+                    })
+            else { return nil }
             buffers.append(buffer)
             start += length
         }
@@ -62,11 +67,13 @@ nonisolated enum TempoCheck {
         do {
             let result = try await session.analyze(for: [.rhythm])
             guard let rhythm = result.rhythm, let bpm = rhythm.beatsPerMinute, bpm > 30,
-                  let last = rhythm.beats.last
+                let last = rhythm.beats.last
             else { return nil }
             let period = 60 / Double(bpm)
             let phase = startTime + CMTimeGetSeconds(last)
-            log.notice("MusicUnderstanding tempo \(bpm, format: .fixed(precision: 1), privacy: .public) BPM, \(rhythm.beats.count, privacy: .public) beats")
+            log.notice(
+                "MusicUnderstanding tempo \(bpm, format: .fixed(precision: 1), privacy: .public) BPM, \(rhythm.beats.count, privacy: .public) beats"
+            )
             return PulseGrid(period: period, phase: phase)
         } catch {
             log.error("MusicUnderstanding failed: \(error.localizedDescription, privacy: .public)")

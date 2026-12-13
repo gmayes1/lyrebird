@@ -15,8 +15,8 @@ struct CollectionView: View {
 
     private var key: String? {
         switch source {
-        case let .shelf(shelf): AppModel.key(for: shelf)
-        case let .album(album): album.uri
+        case .shelf(let shelf): AppModel.key(for: shelf)
+        case .album(let album): album.uri
         }
     }
 
@@ -25,7 +25,7 @@ struct CollectionView: View {
     }
 
     private var playlist: Playlist? {
-        guard case let .shelf(.playlist(playlist)) = source else { return nil }
+        guard case .shelf(.playlist(let playlist)) = source else { return nil }
         return model.playlists.first { $0.id == playlist.id } ?? playlist
     }
 
@@ -37,25 +37,34 @@ struct CollectionView: View {
                 let liked = model.likedURIs
                 let editable = playlist.flatMap { model.canEdit($0) ? $0 : nil }
                 List(selection: $selection) {
-                    CollectionHeader(collection: collection, symbol: source == .shelf(.liked) ? "heart.fill" : "music.note")
-                        .listRowSeparator(.hidden)
-                        .reveal(0, shown: revealed || !fetched)
+                    CollectionHeader(
+                        collection: collection, symbol: source == .shelf(.liked) ? "heart.fill" : "music.note"
+                    )
+                    .listRowSeparator(.hidden)
+                    .reveal(0, shown: revealed || !fetched)
                     if !collection.isListable {
-                        Text("Spotify only lets personal apps list the songs of playlists you made or collaborate on. Play still works and the queue fills in as it plays.")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .listRowSeparator(.hidden)
+                        Text(
+                            "Spotify only lets personal apps list the songs of playlists you made or collaborate on. Play still works and the queue fills in as it plays."
+                        )
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .listRowSeparator(.hidden)
                     }
                     if let playlist, model.canReorder(playlist) {
                         ForEach(collection.entries) { entry in
-                            row(entry, in: collection, editable: editable, playing: playing, isPlaying: isPlaying, liked: liked)
+                            row(
+                                entry, in: collection, editable: editable, playing: playing, isPlaying: isPlaying,
+                                liked: liked)
                         }
                         .reorderable()
                     } else {
                         ForEach(collection.entries) { entry in
-                            row(entry, in: collection, editable: editable, playing: playing, isPlaying: isPlaying, liked: liked)
-                                .draggable(containerItemID: entry.id)
+                            row(
+                                entry, in: collection, editable: editable, playing: playing, isPlaying: isPlaying,
+                                liked: liked
+                            )
+                            .draggable(containerItemID: entry.id)
                         }
                     }
                 }
@@ -64,10 +73,11 @@ struct CollectionView: View {
                 .environment(\.defaultMinListRowHeight, 24)
                 .reorderContainer(for: TrackEntry.self) { difference in
                     guard let playlist else { return }
-                    let target: TrackEntry.ID? = switch difference.destination.position {
-                    case let .before(id): id
-                    case .end: nil
-                    }
+                    let target: TrackEntry.ID? =
+                        switch difference.destination.position {
+                        case .before(let id): id
+                        case .end: nil
+                        }
                     Task { await model.move(difference.sources, before: target, in: playlist) }
                 }
                 .dragContainer(for: TrackEntry.self) { ids in
@@ -80,13 +90,15 @@ struct CollectionView: View {
                     if let first = chosen.first {
                         Button("Play") { model.play(first, in: collection) }
                         Button("Add ^[\(chosen.count) song](inflect: true) to Queue") {
-                            chosen.forEach { model.player.enqueue(uri: $0.uri) }
+                            for track in chosen { model.player.enqueue(uri: track.uri) }
                         }
                         Divider()
                         TrackMenu(tracks: chosen)
                         if let playlist, model.canEdit(playlist) {
                             Divider()
-                            Button("Remove ^[\(chosen.count) song](inflect: true) from This Playlist", role: .destructive) {
+                            Button(
+                                "Remove ^[\(chosen.count) song](inflect: true) from This Playlist", role: .destructive
+                            ) {
                                 let entries = collection.entries.filter { ids.contains($0.id) }
                                 Task { await model.remove(entries, from: playlist) }
                             }
@@ -119,14 +131,17 @@ struct CollectionView: View {
             isLoading = true
             fetched = true
             switch source {
-            case let .shelf(shelf): _ = await model.collection(for: shelf)
-            case let .album(album): _ = await model.collection(for: album)
+            case .shelf(let shelf): _ = await model.collection(for: shelf)
+            case .album(let album): _ = await model.collection(for: album)
             }
             isLoading = false
         }
     }
 
-    private func row(_ entry: TrackEntry, in collection: Collection, editable: Playlist?, playing: String?, isPlaying: Bool, liked: Set<String>) -> some View {
+    private func row(
+        _ entry: TrackEntry, in collection: Collection, editable: Playlist?, playing: String?, isPlaying: Bool,
+        liked: Set<String>
+    ) -> some View {
         let isCurrent = entry.track.uri == playing
         return TrackRow(
             number: entry.number,
@@ -174,8 +189,10 @@ struct CollectionHeader: View {
                         Text(collection.subtitle)
                     }
                     if collection.isListable {
-                        Text("^[\(collection.tracks.count) track](inflect: true) · \(Duration.milliseconds(collection.totalMs), format: .units(allowed: [.hours, .minutes], width: .abbreviated))")
-                            .foregroundStyle(.tertiary)
+                        Text(
+                            "^[\(collection.tracks.count) track](inflect: true) · \(Duration.milliseconds(collection.totalMs), format: .units(allowed: [.hours, .minutes], width: .abbreviated))"
+                        )
+                        .foregroundStyle(.tertiary)
                     }
                 }
                 .font(.callout)
@@ -338,7 +355,10 @@ struct AlbumSwipeSave: View {
     var saved: Bool
 
     var body: some View {
-        Button(saved ? "Remove" : "Save", systemImage: saved ? "minus.circle" : "plus.circle", role: saved ? .destructive : nil) {
+        Button(
+            saved ? "Remove" : "Save", systemImage: saved ? "minus.circle" : "plus.circle",
+            role: saved ? .destructive : nil
+        ) {
             Task { await model.setSaved(!saved, album) }
         }
         .tint(saved ? nil : .green)
@@ -470,7 +490,7 @@ struct SearchView: View {
             if let first = chosen.first {
                 Button("Play") { model.play(first, in: nil) }
                 Button("Add ^[\(chosen.count) song](inflect: true) to Queue") {
-                    chosen.forEach { model.player.enqueue(uri: $0.uri) }
+                    for track in chosen { model.player.enqueue(uri: track.uri) }
                 }
                 Divider()
                 TrackMenu(tracks: chosen)

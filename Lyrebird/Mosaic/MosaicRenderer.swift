@@ -40,19 +40,21 @@ nonisolated struct Swatch: Sendable {
             kCGImageSourceCreateThumbnailWithTransform: true,
         ]
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+            let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
         else { return nil }
         var pixels = [UInt8](repeating: 0, count: side * side * 4)
         let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
-            guard let context = CGContext(
-                data: buffer.baseAddress,
-                width: side,
-                height: side,
-                bitsPerComponent: 8,
-                bytesPerRow: side * 4,
-                space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
-            ) else { return false }
+            guard
+                let context = CGContext(
+                    data: buffer.baseAddress,
+                    width: side,
+                    height: side,
+                    bitsPerComponent: 8,
+                    bytesPerRow: side * 4,
+                    space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                    bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+                )
+            else { return false }
             context.interpolationQuality = .high
             context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
             return true
@@ -94,11 +96,11 @@ final class MosaicRenderer {
 
     init?(archiveDirectory: URL? = MosaicPipelines.archiveDirectory) {
         guard let device = MTLCreateSystemDefaultDevice(),
-              let queue = device.makeMTL4CommandQueue(),
-              let commandBuffer = device.makeCommandBuffer(),
-              let library = device.makeDefaultLibrary(),
-              let pipelines = MosaicPipelines(device: device, library: library, archiveDirectory: archiveDirectory),
-              let frames = device.makeSharedEvent()
+            let queue = device.makeMTL4CommandQueue(),
+            let commandBuffer = device.makeCommandBuffer(),
+            let library = device.makeDefaultLibrary(),
+            let pipelines = MosaicPipelines(device: device, library: library, archiveDirectory: archiveDirectory),
+            let frames = device.makeSharedEvent()
         else { return nil }
         self.device = device
         self.queue = queue
@@ -107,7 +109,7 @@ final class MosaicRenderer {
         self.frames = frames
 
         var made: [any MTL4CommandAllocator] = []
-        for _ in 0 ..< Self.slots {
+        for _ in 0..<Self.slots {
             guard let allocator = device.makeCommandAllocator() else { return nil }
             made.append(allocator)
         }
@@ -132,8 +134,8 @@ final class MosaicRenderer {
         samplerDescriptor.tAddressMode = .mirrorRepeat
         samplerDescriptor.supportArgumentBuffers = true
         guard let uniforms = device.makeBuffer(length: stride * Self.slots, options: .storageModeShared),
-              let sampler = device.makeSamplerState(descriptor: samplerDescriptor),
-              let blank = Self.makeTexture(device)
+            let sampler = device.makeSamplerState(descriptor: samplerDescriptor),
+            let blank = Self.makeTexture(device)
         else { return nil }
         self.uniforms = uniforms
         self.sampler = sampler
@@ -158,9 +160,13 @@ final class MosaicRenderer {
 
     private func stage(_ swatch: Swatch, into texture: any MTLTexture) {
         let length = swatch.pixels.count
-        guard let staging = swatch.pixels.withUnsafeBytes({ bytes in
-            device.makeBuffer(bytes: bytes.baseAddress!, length: length, options: [.storageModeShared, .cpuCacheModeWriteCombined])
-        }) else { return }
+        guard
+            let staging = swatch.pixels.withUnsafeBytes({ bytes in
+                device.makeBuffer(
+                    bytes: bytes.baseAddress!, length: length,
+                    options: [.storageModeShared, .cpuCacheModeWriteCombined])
+            })
+        else { return }
         residency.addAllocation(staging)
         residencyDirty = true
         pendingUploads.append((staging, texture))
@@ -192,15 +198,15 @@ final class MosaicRenderer {
         guard encode(into: drawable.texture, headroom: headroom) else { return }
         queue.waitForDrawable(drawable)
         #if DEBUG
-        if let timing = GPUTiming.shared {
-            let options = MTL4CommitOptions()
-            options.addFeedbackHandler { feedback in timing.record(feedback.gpuEndTime - feedback.gpuStartTime) }
-            queue.commit([commandBuffer], options: options)
-        } else {
-            queue.commit([commandBuffer])
-        }
+            if let timing = GPUTiming.shared {
+                let options = MTL4CommitOptions()
+                options.addFeedbackHandler { feedback in timing.record(feedback.gpuEndTime - feedback.gpuStartTime) }
+                queue.commit([commandBuffer], options: options)
+            } else {
+                queue.commit([commandBuffer])
+            }
         #else
-        queue.commit([commandBuffer])
+            queue.commit([commandBuffer])
         #endif
         queue.signalDrawable(drawable)
         drawable.present()
@@ -222,7 +228,7 @@ final class MosaicRenderer {
 
     private func encode(into target: any MTLTexture, headroom: Float) -> Bool {
         guard let output = MosaicOutput(pixelFormat: target.pixelFormat),
-              let pipeline = pipelines.pipeline(quality: quality, output: output)
+            let pipeline = pipelines.pipeline(quality: quality, output: output)
         else { return false }
 
         frame += 1
@@ -292,9 +298,10 @@ final class MosaicRenderer {
             return false
         }
         encoder.setRenderPipelineState(pipeline)
-        encoder.setViewport(MTLViewport(
-            originX: 0, originY: 0, width: Double(target.width), height: Double(target.height), znear: 0, zfar: 1
-        ))
+        encoder.setViewport(
+            MTLViewport(
+                originX: 0, originY: 0, width: Double(target.width), height: Double(target.height), znear: 0, zfar: 1
+            ))
         encoder.setArgumentTable(table, stages: .fragment)
         encoder.drawPrimitives(primitiveType: .triangle, vertexStart: 0, vertexCount: 3)
         encoder.endEncoding()
@@ -315,24 +322,27 @@ final class MosaicRenderer {
 }
 
 #if DEBUG
-nonisolated final class GPUTiming: Sendable {
-    static let shared: GPUTiming? = ProcessInfo.processInfo.environment["LYREBIRD_MOSAIC_GPU_TIMING"] != nil ? GPUTiming() : nil
+    nonisolated final class GPUTiming: Sendable {
+        static let shared: GPUTiming? =
+            ProcessInfo.processInfo.environment["LYREBIRD_MOSAIC_GPU_TIMING"] != nil ? GPUTiming() : nil
 
-    private let samples = Mutex<[Double]>([])
-    private let log = Logger(subsystem: "com.maderastudios.lyrebird", category: "mosaic")
+        private let samples = Mutex<[Double]>([])
+        private let log = Logger(subsystem: "com.maderastudios.lyrebird", category: "mosaic")
 
-    func record(_ seconds: CFTimeInterval) {
-        let report = samples.withLock { values -> [Double]? in
-            values.append(seconds)
-            guard values.count >= 90 else { return nil }
-            defer { values.removeAll(keepingCapacity: true) }
-            return values
+        func record(_ seconds: CFTimeInterval) {
+            let report = samples.withLock { values -> [Double]? in
+                values.append(seconds)
+                guard values.count >= 90 else { return nil }
+                defer { values.removeAll(keepingCapacity: true) }
+                return values
+            }
+            guard let report else { return }
+            let sorted = report.sorted()
+            let mean = report.reduce(0, +) / Double(report.count) * 1000
+            let p95 = sorted[Int(Double(sorted.count) * 0.95)] * 1000
+            log.notice(
+                "GPU frame mean \(String(format: "%.3f", mean), privacy: .public) ms, p95 \(String(format: "%.3f", p95), privacy: .public) ms over \(report.count) frames"
+            )
         }
-        guard let report else { return }
-        let sorted = report.sorted()
-        let mean = report.reduce(0, +) / Double(report.count) * 1000
-        let p95 = sorted[Int(Double(sorted.count) * 0.95)] * 1000
-        log.notice("GPU frame mean \(String(format: "%.3f", mean), privacy: .public) ms, p95 \(String(format: "%.3f", p95), privacy: .public) ms over \(report.count) frames")
     }
-}
 #endif

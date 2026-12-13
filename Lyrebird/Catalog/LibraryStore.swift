@@ -43,7 +43,8 @@ nonisolated enum LibraryStore {
 
     static func save(_ snapshot: LibrarySnapshot, to url: URL = defaultURL) {
         do {
-            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(
+                at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(snapshot).write(to: url, options: .atomic)
         } catch {
             log.error("Library cache not written: \(error.localizedDescription, privacy: .public)")

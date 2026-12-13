@@ -70,7 +70,7 @@ struct PlayerStatusLine: View {
     }
 
     private var problem: String? {
-        if case let .failed(message) = model.engine.phase { return message }
+        if case .failed(let message) = model.engine.phase { return message }
         return model.player.lastFailure ?? model.lastFailure
     }
 
@@ -80,7 +80,7 @@ struct PlayerStatusLine: View {
         case .ready: model.player.isActive ? "" : String(localized: "Ready")
         case .pairing: String(localized: "Not paired yet")
         case .starting: String(localized: "Starting the player")
-        case let .failed(message): message
+        case .failed(let message): message
         case .expired: String(localized: "The player build expired")
         case .needsKey, .needsPlayer, .installing: String(localized: "Player not set up")
         }
@@ -103,15 +103,16 @@ struct TransportControls: View {
                     shuffleTaps += 1
                     player.toggleShuffle()
                 }
-                    .foregroundStyle(player.options.shuffle ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                    .symbolEffect(.bounce, options: .speed(1.4), value: reduce ? 0 : shuffleTaps)
-                    .animation(Motion.hover, value: player.options.shuffle)
+                .foregroundStyle(player.options.shuffle ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                .symbolEffect(.bounce, options: .speed(1.4), value: reduce ? 0 : shuffleTaps)
+                .animation(Motion.hover, value: player.options.shuffle)
                 Button("Previous", systemImage: "backward.fill") {
                     backTaps += 1
                     player.back()
                 }
                 .symbolEffect(.bounce.byLayer, options: .speed(1.6), value: reduce ? 0 : backTaps)
-                Button(player.isPlaying ? "Pause" : "Play", systemImage: player.isPlaying ? "pause.fill" : "play.fill") {
+                Button(player.isPlaying ? "Pause" : "Play", systemImage: player.isPlaying ? "pause.fill" : "play.fill")
+                {
                     player.toggle()
                 }
                 .font(.title3)
@@ -151,12 +152,14 @@ struct VolumePill: View {
         @Bindable var player = model.player
         HStack(spacing: 10) {
             DevicePicker()
-            Image(systemName: player.volume == 0 ? "speaker.slash.fill" : "speaker.wave.3.fill",
-                  variableValue: Double(player.volume) / 100)
-                .contentTransition(.symbolEffect(.replace))
-                .foregroundStyle(.secondary)
-                .frame(width: 22, alignment: .leading)
-            Slider(value: $player.volumeLevel, in: 0 ... 100)
+            Image(
+                systemName: player.volume == 0 ? "speaker.slash.fill" : "speaker.wave.3.fill",
+                variableValue: Double(player.volume) / 100
+            )
+            .contentTransition(.symbolEffect(.replace))
+            .foregroundStyle(.secondary)
+            .frame(width: 22, alignment: .leading)
+            Slider(value: $player.volumeLevel, in: 0...100)
                 .controlSize(.small)
                 .frame(minWidth: 60, maxWidth: 110)
         }
@@ -180,7 +183,7 @@ struct Scrubber: View {
                 Text(Duration.seconds(seconds), format: .time(pattern: .minuteSecond))
                 Slider(
                     value: Binding(get: { position }, set: { dragged = $0 }),
-                    in: 0 ... max(duration, 1)
+                    in: 0...max(duration, 1)
                 ) { editing in
                     if !editing, let target = dragged {
                         player.seek(toMs: target)
@@ -248,10 +251,12 @@ struct PairingCard: View {
             if pairing {
                 Text("Pair the player")
                     .font(.system(.title3, design: .serif, weight: .semibold))
-                Text("Open Spotify on your phone or on this Mac, open its devices list and choose Lyrebird. You only do this once.")
-                    .font(.callout)
-                    .foregroundStyle(.white.opacity(0.75))
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(
+                    "Open Spotify on your phone or on this Mac, open its devices list and choose Lyrebird. You only do this once."
+                )
+                .font(.callout)
+                .foregroundStyle(.white.opacity(0.75))
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(pairing ? 12 : 0)
@@ -283,7 +288,9 @@ struct SleeveTitle: View {
                     .buttonStyle(.plain)
                     .help("Go to Artist")
                     if let album = item.parent?.name {
-                        Button { model.goToAlbum(of: track) } label: {
+                        Button {
+                            model.goToAlbum(of: track)
+                        } label: {
                             Text(album)
                                 .font(.caption)
                                 .foregroundStyle(.white.opacity(0.55))

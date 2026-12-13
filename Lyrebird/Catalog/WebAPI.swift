@@ -7,8 +7,9 @@ nonisolated struct WebAPI: Sendable {
 
         var errorDescription: String? {
             switch self {
-            case let .status(code, message): message.isEmpty ? "Spotify answered \(code)." : "\(message) (\(code))"
-            case let .rateLimited(until): "Spotify asked Lyrebird to wait until \(until.formatted(date: .omitted, time: .shortened)) before asking again."
+            case .status(let code, let message): message.isEmpty ? "Spotify answered \(code)." : "\(message) (\(code))"
+            case .rateLimited(let until):
+                "Spotify asked Lyrebird to wait until \(until.formatted(date: .omitted, time: .shortened)) before asking again."
             }
         }
     }
@@ -41,8 +42,10 @@ nonisolated struct WebAPI: Sendable {
     }
 
     @concurrent
-    private func send(_ method: String, _ path: String, query: [String: String] = [:], body: Data? = nil) async throws -> Data {
-        for attempt in 0 ..< 3 {
+    private func send(_ method: String, _ path: String, query: [String: String] = [:], body: Data? = nil) async throws
+        -> Data
+    {
+        for attempt in 0..<3 {
             let wait = await RateGate.shared.delay()
             if wait > 0 {
                 guard wait <= Self.patience else { throw Failure.rateLimited(.now + wait) }
@@ -62,7 +65,7 @@ nonisolated struct WebAPI: Sendable {
                 if retry <= Self.patience, attempt < 2 { continue }
                 throw Failure.rateLimited(.now + retry)
             }
-            guard (200 ..< 300).contains(status) else {
+            guard (200..<300).contains(status) else {
                 throw Failure.status(status, Self.message(in: data))
             }
             return data
@@ -88,12 +91,15 @@ nonisolated struct WebAPI: Sendable {
         return try decoder.decode(type, from: data)
     }
 
-    private func get<Value: Decodable & Sendable>(_ type: Value.Type, _ path: String, query: [String: String] = [:]) async throws -> Value {
+    private func get<Value: Decodable & Sendable>(_ type: Value.Type, _ path: String, query: [String: String] = [:])
+        async throws -> Value
+    {
         try Self.decode(type, from: await send("GET", path, query: query))
     }
 
-    private func all<Element>(_ path: String, query: [String: String] = [:], limit: Int = 2000) async throws -> [Element]
-        where Element: Codable & Sendable & Hashable {
+    private func all<Element>(_ path: String, query: [String: String] = [:], limit: Int = 2000) async throws
+        -> [Element]
+    where Element: Codable & Sendable & Hashable {
         let page = { @Sendable (offset: Int) async throws -> Page<Element> in
             var paged = query
             paged["limit"] = "50"
@@ -106,7 +112,7 @@ nonisolated struct WebAPI: Sendable {
         var pages: [Int: [Element]] = [:]
         try await withThrowingTaskGroup(of: (Int, [Element]).self) { group in
             var waiting = offsets.makeIterator()
-            for _ in 0 ..< 2 {
+            for _ in 0..<2 {
                 guard let offset = waiting.next() else { break }
                 group.addTask { (offset, try await page(offset).items) }
             }
@@ -120,7 +126,9 @@ nonisolated struct WebAPI: Sendable {
         return head.items + offsets.flatMap { pages[$0] ?? [] }
     }
 
-    func head<Element: Codable & Sendable & Hashable>(_ type: Element.Type, _ path: String) async throws -> Page<Element> {
+    func head<Element: Codable & Sendable & Hashable>(_ type: Element.Type, _ path: String) async throws -> Page<
+        Element
+    > {
         try await get(Page<Element>.self, path, query: ["limit": "1", "offset": "0"])
     }
 
@@ -140,7 +148,8 @@ nonisolated struct WebAPI: Sendable {
 
     func likedHead() async throws -> LibraryMark {
         let page = try await head(SavedTrack.self, "me/tracks")
-        return LibraryMark(total: page.total ?? 0, newest: page.items.first.map { "\($0.track.uri)@\($0.addedAt ?? "")" })
+        return LibraryMark(
+            total: page.total ?? 0, newest: page.items.first.map { "\($0.track.uri)@\($0.addedAt ?? "")" })
     }
 
     func savedAlbums() async throws -> [Album] {
@@ -150,7 +159,8 @@ nonisolated struct WebAPI: Sendable {
 
     func albumsHead() async throws -> LibraryMark {
         let page = try await head(SavedAlbum.self, "me/albums")
-        return LibraryMark(total: page.total ?? 0, newest: page.items.first.map { "\($0.album.uri)@\($0.addedAt ?? "")" })
+        return LibraryMark(
+            total: page.total ?? 0, newest: page.items.first.map { "\($0.album.uri)@\($0.addedAt ?? "")" })
     }
 
     func album(id: String) async throws -> Album {
@@ -166,7 +176,8 @@ nonisolated struct WebAPI: Sendable {
     }
 
     func popularTracks(of artist: ArtistLink) async throws -> [Track] {
-        let results = try await get(SearchResults.self, "search", query: ["q": "artist:\"\(artist.name)\"", "type": "track", "limit": "10"])
+        let results = try await get(
+            SearchResults.self, "search", query: ["q": "artist:\"\(artist.name)\"", "type": "track", "limit": "10"])
         return (results.tracks?.items ?? []).filter { $0.artists.contains { $0.uri == artist.uri } }
     }
 
@@ -179,7 +190,10 @@ nonisolated struct WebAPI: Sendable {
     }
 
     func transfer(to device: String, play: Bool) async throws {
-        struct Body: Encodable { var deviceIds: [String]; var play: Bool }
+        struct Body: Encodable {
+            var deviceIds: [String]
+            var play: Bool
+        }
         _ = try await send("PUT", "me/player", body: Self.json(Body(deviceIds: [device], play: play)))
     }
 
@@ -205,7 +219,9 @@ nonisolated struct WebAPI: Sendable {
         struct Body: Encodable { var uris: [String] }
         var snapshot = ""
         for chunk in stride(from: 0, to: uris.count, by: 100) {
-            let data = try await send("POST", "playlists/\(playlist)/items", body: Self.json(Body(uris: Array(uris[chunk ..< min(uris.count, chunk + 100)]))))
+            let data = try await send(
+                "POST", "playlists/\(playlist)/items",
+                body: Self.json(Body(uris: Array(uris[chunk..<min(uris.count, chunk + 100)]))))
             snapshot = try Self.decode(Snapshot.self, from: data).snapshotId
         }
         return snapshot
@@ -213,20 +229,39 @@ nonisolated struct WebAPI: Sendable {
 
     func removeItems(_ uris: [String], from playlist: String, snapshot: String?) async throws -> String {
         struct Item: Encodable { var uri: String }
-        struct Body: Encodable { var items: [Item]; var snapshotId: String? }
-        let data = try await send("DELETE", "playlists/\(playlist)/items", body: Self.json(Body(items: uris.map(Item.init), snapshotId: snapshot)))
+        struct Body: Encodable {
+            var items: [Item]
+            var snapshotId: String?
+        }
+        let data = try await send(
+            "DELETE", "playlists/\(playlist)/items",
+            body: Self.json(Body(items: uris.map(Item.init), snapshotId: snapshot)))
         return try Self.decode(Snapshot.self, from: data).snapshotId
     }
 
-    func moveItems(in playlist: String, from start: Int, count: Int, before insert: Int, snapshot: String?) async throws -> String {
-        struct Body: Encodable { var rangeStart: Int; var insertBefore: Int; var rangeLength: Int; var snapshotId: String? }
-        let data = try await send("PUT", "playlists/\(playlist)/items", body: Self.json(Body(rangeStart: start, insertBefore: insert, rangeLength: count, snapshotId: snapshot)))
+    func moveItems(in playlist: String, from start: Int, count: Int, before insert: Int, snapshot: String?) async throws
+        -> String
+    {
+        struct Body: Encodable {
+            var rangeStart: Int
+            var insertBefore: Int
+            var rangeLength: Int
+            var snapshotId: String?
+        }
+        let data = try await send(
+            "PUT", "playlists/\(playlist)/items",
+            body: Self.json(Body(rangeStart: start, insertBefore: insert, rangeLength: count, snapshotId: snapshot)))
         return try Self.decode(Snapshot.self, from: data).snapshotId
     }
 
     func createPlaylist(named name: String) async throws -> Playlist {
-        struct Body: Encodable { var name: String; var `public`: Bool; var description: String }
-        let data = try await send("POST", "me/playlists", body: Self.json(Body(name: name, public: false, description: "")))
+        struct Body: Encodable {
+            var name: String
+            var `public`: Bool
+            var description: String
+        }
+        let data = try await send(
+            "POST", "me/playlists", body: Self.json(Body(name: name, public: false, description: "")))
         return try Self.decode(Playlist.self, from: data)
     }
 
@@ -241,14 +276,14 @@ nonisolated struct WebAPI: Sendable {
 
     func contains(uris: [String]) async throws -> [Bool] {
         guard !uris.isEmpty else { return [] }
-        return try await get([Bool].self, "me/library/contains", query: ["uris": uris.prefix(40).joined(separator: ",")])
+        return try await get(
+            [Bool].self, "me/library/contains", query: ["uris": uris.prefix(40).joined(separator: ",")])
     }
 
     func setSaved(_ saved: Bool, uri: String) async throws {
         _ = try await send(saved ? "PUT" : "DELETE", "me/library", query: ["uris": uri])
     }
 }
-
 
 actor RateGate {
     static let shared = RateGate(defaults: .standard)

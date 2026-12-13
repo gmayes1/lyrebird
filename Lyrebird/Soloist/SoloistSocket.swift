@@ -22,11 +22,12 @@ nonisolated struct SoloistSocket: Sendable {
             let reader = Task {
                 do {
                     while !Task.isCancelled {
-                        let data: Data = switch try await task.receive() {
-                        case let .string(text): Data(text.utf8)
-                        case let .data(data): data
-                        @unknown default: Data()
-                        }
+                        let data: Data =
+                            switch try await task.receive() {
+                            case .string(let text): Data(text.utf8)
+                            case .data(let data): data
+                            @unknown default: Data()
+                            }
                         if let event = try? SoloistEvent.decode(data) {
                             continuation.yield(event)
                         }

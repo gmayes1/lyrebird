@@ -92,10 +92,11 @@ final class MosaicPipelines {
                     compilerTaskOptions: options
                 )
                 for output in MosaicOutput.allCases {
-                    pipelines[Key(quality: quality, output: output)] = try compiler.makeRenderPipelineStateBySpecialization(
-                        descriptor: Self.specialization(for: output),
-                        pipeline: flexible
-                    )
+                    pipelines[Key(quality: quality, output: output)] =
+                        try compiler.makeRenderPipelineStateBySpecialization(
+                            descriptor: Self.specialization(for: output),
+                            pipeline: flexible
+                        )
                 }
             }
         } catch {
@@ -105,7 +106,8 @@ final class MosaicPipelines {
 
         if let serializer, let archiveURL {
             do {
-                try FileManager.default.createDirectory(at: archiveURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try FileManager.default.createDirectory(
+                    at: archiveURL.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try serializer.serializeAsArchiveAndFlush(url: archiveURL)
                 archiveStatus = .written
                 Self.removeStaleArchives(keeping: archiveURL)
@@ -114,14 +116,18 @@ final class MosaicPipelines {
             }
         }
         buildDuration = ContinuousClock.now - started
-        log.notice("Mosaic pipelines ready in \(self.buildDuration.formatted(.units(allowed: [.milliseconds], fractionalPart: .show(length: 1))), privacy: .public), archive \(String(describing: self.archiveStatus), privacy: .public)")
+        log.notice(
+            "Mosaic pipelines ready in \(self.buildDuration.formatted(.units(allowed: [.milliseconds], fractionalPart: .show(length: 1))), privacy: .public), archive \(String(describing: self.archiveStatus), privacy: .public)"
+        )
     }
 
     func pipeline(quality: MosaicQuality, output: MosaicOutput) -> (any MTLRenderPipelineState)? {
         pipelines[Key(quality: quality, output: output)]
     }
 
-    private static func flexibleDescriptor(library: any MTLLibrary, quality: MosaicQuality) -> MTL4RenderPipelineDescriptor {
+    private static func flexibleDescriptor(library: any MTLLibrary, quality: MosaicQuality)
+        -> MTL4RenderPipelineDescriptor
+    {
         let vertex = MTL4LibraryFunctionDescriptor()
         vertex.library = library
         vertex.name = "mosaicVertex"
@@ -152,7 +158,7 @@ final class MosaicPipelines {
 
     private static func archiveURL(in directory: URL, device: any MTLDevice) -> URL? {
         guard let metallib = Bundle.main.url(forResource: "default", withExtension: "metallib"),
-              let data = try? Data(contentsOf: metallib)
+            let data = try? Data(contentsOf: metallib)
         else { return nil }
         var hasher = SHA256()
         hasher.update(data: data)

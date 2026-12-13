@@ -85,7 +85,10 @@ struct DeviceRow: View {
                 Spacer()
                 if device.isActive == true {
                     Image(systemName: "waveform")
-                        .symbolEffect(.variableColor.iterative, isActive: !reduce && (model.player.isPlaying || model.playingElsewhere != nil))
+                        .symbolEffect(
+                            .variableColor.iterative,
+                            isActive: !reduce && (model.player.isPlaying || model.playingElsewhere != nil)
+                        )
                         .foregroundStyle(.tint)
                 }
             }
@@ -109,10 +112,13 @@ struct ElsewhereBanner: View {
         VStack {
             if let device = model.playingElsewhere {
                 ElsewhereCapsule(device: device)
-                    .transition(reduce ? .opacity : .asymmetric(
-                        insertion: AnyTransition(Rise()).animation(Motion.swap),
-                        removal: AnyTransition(Rise()).animation(Motion.exit)
-                    ))
+                    .transition(
+                        reduce
+                            ? .opacity
+                            : .asymmetric(
+                                insertion: AnyTransition(Rise()).animation(Motion.swap),
+                                removal: AnyTransition(Rise()).animation(Motion.exit)
+                            ))
             }
         }
         .animation(Motion.swap, value: model.playingElsewhere?.name)

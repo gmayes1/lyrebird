@@ -18,7 +18,7 @@ nonisolated enum Keychain {
         request[kSecMatchLimit] = kSecMatchLimitOne
         var item: CFTypeRef?
         guard SecItemCopyMatching(request as CFDictionary, &item) == errSecSuccess,
-              let data = item as? Data
+            let data = item as? Data
         else { return nil }
         return String(data: data, encoding: .utf8)
     }

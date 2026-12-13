@@ -17,17 +17,21 @@ enum Motion {
     }
 
     static func swapTransition(reduce: Bool) -> AnyTransition {
-        reduce ? .opacity : .asymmetric(
-            insertion: AnyTransition(Swap(scale: 0.96)).animation(swap),
-            removal: AnyTransition(Swap(scale: 1.02)).animation(exit)
-        )
+        reduce
+            ? .opacity
+            : .asymmetric(
+                insertion: AnyTransition(Swap(scale: 0.96)).animation(swap),
+                removal: AnyTransition(Swap(scale: 1.02)).animation(exit)
+            )
     }
 
     static func riseTransition(reduce: Bool) -> AnyTransition {
-        reduce ? .opacity : .asymmetric(
-            insertion: AnyTransition(Rise()).animation(enter),
-            removal: AnyTransition(Rise()).animation(exit)
-        )
+        reduce
+            ? .opacity
+            : .asymmetric(
+                insertion: AnyTransition(Rise()).animation(enter),
+                removal: AnyTransition(Rise()).animation(exit)
+            )
     }
 
     static func panelTransition(edge: Edge, reduce: Bool) -> AnyTransition {
@@ -115,12 +119,15 @@ struct SwapArtwork: View {
         .clipShape(.rect(cornerRadius: max(3, side * 0.05)))
         .task(id: url) {
             guard let url else {
-                withAnimation(Motion.swap) { image = nil; shown = nil }
+                withAnimation(Motion.swap) {
+                    image = nil
+                    shown = nil
+                }
                 return
             }
             guard let (data, _) = try? await ArtworkCache.session.data(for: ArtworkCache.request(url)),
-                  !Task.isCancelled,
-                  let loaded = NSImage(data: data)
+                !Task.isCancelled,
+                let loaded = NSImage(data: data)
             else { return }
             withAnimation(Motion.swap) {
                 image = loaded

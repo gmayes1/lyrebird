@@ -72,7 +72,10 @@ struct ArtistHeader: View {
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 18) {
-            AsyncImage(request: page.artist.images?.best(for: 140).map(ArtworkCache.request), transaction: Transaction(animation: Motion.enter)) { phase in
+            AsyncImage(
+                request: page.artist.images?.best(for: 140).map(ArtworkCache.request),
+                transaction: Transaction(animation: Motion.enter)
+            ) { phase in
                 if let image = phase.image {
                     image.resizable().aspectRatio(contentMode: .fill).transition(.opacity)
                 } else {
@@ -97,7 +100,9 @@ struct ArtistHeader: View {
                     HStack(spacing: 10) {
                         Button("Play", systemImage: "play.fill") { model.player.play(uri: page.artist.uri) }
                             .buttonStyle(.glassProminent)
-                        Button(page.following ? "Following" : "Follow", systemImage: page.following ? "checkmark" : "plus") {
+                        Button(
+                            page.following ? "Following" : "Follow", systemImage: page.following ? "checkmark" : "plus"
+                        ) {
                             Task { await model.setFollowing(!page.following, link) }
                         }
                         .buttonStyle(.glass)
@@ -156,7 +161,8 @@ struct PopularList: View {
         VStack(spacing: 0) {
             ForEach(tracks.enumerated(), id: \.element.id) { index, track in
                 Button {
-                    model.play(track, in: Collection(title: artist, subtitle: "", uri: nil, artwork: nil, tracks: tracks))
+                    model.play(
+                        track, in: Collection(title: artist, subtitle: "", uri: nil, artwork: nil, tracks: tracks))
                 } label: {
                     TrackRow(
                         number: index + 1,
@@ -192,7 +198,9 @@ struct AlbumShelf: View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 6) {
                 ForEach(albums) { album in
-                    Button { model.go(to: album) } label: {
+                    Button {
+                        model.go(to: album)
+                    } label: {
                         AlbumCard(album: album)
                     }
                     .buttonStyle(.pressCard)
