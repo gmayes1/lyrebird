@@ -32,6 +32,12 @@ struct LyrebirdApp: App {
     @AppStorage("movingSleeve") private var movingSleeve = true
     @AppStorage("beatSync") private var beatSync = true
 
+    init() {
+        #if DEBUG
+            NetworkConsole.start()
+        #endif
+    }
+
     var body: some Scene {
         Window("Lyrebird", id: "main") {
             RootView()
