@@ -1,44 +1,8 @@
 {
-  "fill": {
-    "automatic-gradient": "srgb:0.50000,0.62000,0.53000,1.00000"
-  },
-  "groups": [
-    {
-      "layers": [
-        {
-          "glass": false,
-          "image-name": "Figure.png",
-          "name": "Figure"
-        }
-      ],
-      "shadow": {
-        "kind": "neutral",
-        "opacity": 0.4
-      },
-      "translucency": {
-        "enabled": false,
-        "value": 0
-      }
-    },
-    {
-      "layers": [
-        {
-          "glass": false,
-          "image-name": "Ground.png",
-          "name": "Ground"
-        }
-      ],
-      "shadow": {
-        "kind": "none",
-        "opacity": 0
-      },
-      "translucency": {
-        "enabled": false,
-        "value": 0
-      }
-    }
+  "fill" : { "automatic-gradient" : "srgb:0.60784,0.71765,0.65098,1.00000" },
+  "groups" : [
+    { "layers" : [ { "glass" : false, "image-name" : "Figure.png", "name" : "Figure" } ], "shadow" : { "kind" : "neutral", "opacity" : 0.35 }, "translucency" : { "enabled" : false, "value" : 0 } },
+    { "layers" : [ { "glass" : false, "image-name" : "Ground.png", "name" : "Ground" } ], "shadow" : { "kind" : "none", "opacity" : 0 }, "translucency" : { "enabled" : false, "value" : 0 } }
   ],
-  "supported-platforms": {
-    "squares": "shared"
-  }
+  "supported-platforms" : { "squares" : "shared" }
 }
