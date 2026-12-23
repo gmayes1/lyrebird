@@ -51,11 +51,12 @@ jobs:
       - name: Report result
         if: always()
         run: |
-          if [ -d "$RESULTS/tests.xcresult" ]; then
+          if [ -f "$RESULTS/tests.xcresult/Info.plist" ]; then
             xcrun xcresulttool get test-results summary --path "$RESULTS/tests.xcresult" --compact | tee "$RESULTS/summary.json" |
               jq -r '"### Tests: \(.result)\n\(.passedTests) passed, \(.failedTests) failed, \(.skippedTests) skipped", (.testFailures[]? | "- FAILED `\(.testIdentifierString)`: \(.failureText | gsub("\n"; " "))")' | tee -a "$GITHUB_STEP_SUMMARY"
           else
-            echo "### Tests: did not run" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "### Tests: did not finish" | tee -a "$GITHUB_STEP_SUMMARY"
+            tail -n 80 "$RESULTS/xcodebuild.log" || true
           fi
 
       - name: Upload results
