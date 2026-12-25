@@ -12,7 +12,7 @@ struct DevicePicker: View {
         .buttonStyle(.press)
         .foregroundStyle(model.playingElsewhere == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
         .help("Play on another device")
-        .popover(isPresented: $open, arrowEdge: .top) {
+        .popover(isPresented: $open, arrowEdge: .bottom) {
             DeviceMenu()
                 .environment(model)
         }

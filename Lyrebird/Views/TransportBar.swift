@@ -15,11 +15,11 @@ struct TransportBar: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, Gutter.content)
-        .padding(.top, 6)
+        .padding(.bottom, 6)
         .frame(maxWidth: .infinity)
-        .overlay(alignment: .top) {
+        .overlay(alignment: .bottom) {
             ElsewhereBanner()
-                .offset(y: -40)
+                .offset(y: 40)
         }
     }
 }

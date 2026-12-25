@@ -23,7 +23,7 @@ Layout follows Apple's [Human Interface Guidelines: Layout](https://developer.ap
 | Sidebar | 220 pt wide, can be hidden | `Sidebar` |
 | Main column | at least 600 pt, takes the extra space | `ShelfView`, `CollectionView`, `ArtistView` |
 | Now-playing sleeve | 288 pt wide, can be hidden | `SleeveView` |
-| Transport | at the bottom of the main column | `TransportBar` |
+| Transport | at the top of the main column | `TransportBar` |
 
 - Panels are 10 pt apart with 26 pt corners, inside one `GlassEffectContainer`.
 - The minimum width is worked out from the panels on show, and the minimum height is 560 pt. With every panel open the minimum is 1148 pt, so the default 1240 pt window fits every combination.
@@ -67,6 +67,6 @@ Layout follows Apple's [Human Interface Guidelines: Layout](https://developer.ap
 
 Found by reading the code on 25 December 2026. Not yet fixed. Line numbers will drift.
 
-- The transport controls are at the bottom of the window (`Lyrebird/Views/RootView.swift:103`), which Apple advises against on the Mac. The Space key and the sleeve cover some of the same controls. Moving the bar is a design decision for the owner, so don't do it as a side effect.
+- The transport bar was moved from the bottom to the top without Xcode, so the new position has not been built or seen running. Check the "Playing on" banner, which now hangs below the bar and can cover the top of a list, and the devices popover, which now opens downward.
 - The sidebar is a custom `HStack` column, not a `NavigationSplitView`, so it doesn't collapse or resize the way system sidebars do.
 - Two placeholder glyphs use fixed sizes (`Lyrebird/Views/ArtistView.swift:83`, `Lyrebird/Views/CollectionView.swift:288`).
