@@ -100,7 +100,7 @@ struct RootView: View {
                             ArtistView(link: artist)
                         }
                 }
-                .safeAreaBar(edge: .bottom, spacing: 0) {
+                .safeAreaBar(edge: .top, spacing: 0) {
                     TransportBar()
                 }
                 .scrollEdgeEffectStyle(.soft, for: .all)
