@@ -14,7 +14,7 @@ spacing:
 
 Lyrebird is one window. The album cover fills it as a moving mosaic, and everything else floats over that on glass. It is always dark.
 
-Layout follows Apple's [Human Interface Guidelines: Layout](https://developer.apple.com/design/human-interface-guidelines/layout), as revised on 9 September 2026. Read this file before changing anything people see. If it and Apple's page disagree, Apple's page wins: fix this file in the same change.
+This file takes Apple's [Human Interface Guidelines: Layout](https://developer.apple.com/design/human-interface-guidelines/layout), as revised on 9 September 2026, and settles what it means for Lyrebird. Read it before changing anything people see. If it and Apple's page disagree, Apple's page wins: fix this file in the same change.
 
 ## Structure
 
@@ -29,44 +29,46 @@ Layout follows Apple's [Human Interface Guidelines: Layout](https://developer.ap
 - The minimum width is worked out from the panels on show, and the minimum height is 560 pt. With every panel open the minimum is 1148 pt, so the default 1240 pt window fits every combination.
 - `Gutter.content` (16) and `Gutter.card` (8) are the only insets for lists and cards. Animations come from `Motion`.
 
-## Layout rules
+## Part by part
 
-### Hierarchy
+| Part | What leads | Rule |
+|---|---|---|
+| Transport | What is playing, then Play, then volume | Play is the largest and the only prominent button. It never moves or hides |
+| Search | Centered over the main column | It follows the column when a panel opens or closes |
+| Sidebar | Liked Songs and Albums, then playlists | Search appears in it only while there is a search |
+| Main column | The collection's cover and name, then its tracks | A row is title, artist, then length at the trailing edge |
+| Artist | The artist's name and picture | Then what to play, then albums |
+| Sleeve | The cover, large | Then pairing, the title and what's next. It scrolls when the window is short |
 
-- Put the most important thing near the top and the leading edge. Use leading and trailing, never left and right, so right-to-left languages work.
-- Group related items with space first, then a shape or a separator. Align items to each other, and indent to show what belongs to what.
-- Show the essentials and let people open the rest. Make it obvious when there is more to see.
-- Controls float above content. Set them apart with Liquid Glass and a scroll edge effect, not with a solid or half-transparent bar behind them.
-- Let backgrounds and full-screen art run to every edge, under bars and sidebars. Use `backgroundExtensionEffect()` where a sidebar would cover part of a picture.
+**What gives way as the window narrows**
 
-### Adaptability
+1. The main column narrows to 600 pt.
+2. The person hides the sleeve or the sidebar. Lyrebird never hides one for them, because the window can't get narrower than the panels on show need.
+3. In the transport, the song's name and volume narrow. Play, Previous and Next don't.
 
-- Choose a layout from the size classes and the space available. Never choose it from the device model, the idiom, the screen size or the orientation.
-- Handle all four combinations of regular and compact width and height.
-- Keep every feature at every size. A smaller size may show less at once, but it can't remove something.
-- Keep content and controls inside the safe areas and the system margins. Only backgrounds ignore them.
-- Use text styles or `@ScaledMetric` so text follows Dynamic Type. As text grows, side-by-side items stack and rows get taller. Nothing is cut off.
-- Scale art to fill without changing its proportions, and keep the important part in view.
+- **The mosaic is the only background.** It runs under everything, including the toolbar. Don't give a list, a header or the toolbar a fill.
+- **Three sheets of glass at most:** sidebar, sleeve, and the transport's pills. Rows and album covers are content and sit directly on the main column. Apart from Play, a button on a panel is plain, because glass on glass is hard to read.
+- **Lists scroll under the transport** with a soft edge effect. That is what separates them, so don't add a line.
+- **Nothing to press at the bottom of the window**, because people push that edge off the screen.
+- **Color comes from the album cover,** so it can be anything. Never use it alone to say that shuffle or repeat is on.
+- **Right to left:** panels swap sides. Previous, Play and Next stay as they are, and so does the scrubber, because time in media doesn't mirror.
+- **Setup** is one column, 520 pt wide, with one step's button at a time.
 
-### Mac
-
-- Don't put controls or critical information at the bottom of a window. People often move windows so the bottom edge is off the screen.
-- Don't draw anything important behind the camera housing.
-- Windows resize freely. Give each one a sensible minimum and let its content use the extra space.
+**Adding a view?** It opens in the main column and gets there from the sidebar or a link. Don't add a fourth panel.
 
 ## Before you finish
 
-1. Preview the smallest and the largest window or device, in light and dark where both exist.
-2. Preview the default, the largest standard and the largest accessibility text sizes.
-3. Preview a right-to-left language and a long one, such as Arabic and German.
-4. Check that nothing important sits outside the safe area and nothing is cut off.
-5. Keep layout arithmetic (columns, minimum widths, breakpoints) in pure functions, so it can be proved for every size instead of sampled. A proof covers the sums. It doesn't replace looking at the screen.
-6. When you fix a known gap, delete it from the list below. When you leave a new one, add it.
+1. Try every combination of sidebar and sleeve at the smallest window and at full screen.
+2. Play something with a white cover, then a black one, and read every label.
+3. Try a very long title, a playlist with thousands of songs, and Reduce Transparency.
+4. Try Arabic and German.
+5. When you fix a known gap, delete it from the list below. When you leave a new one, add it.
 
 ## Known gaps
 
 Found by reading the code on 25 December 2026. Not yet fixed. Line numbers will drift.
 
 - The transport bar was moved from the bottom to the top without Xcode, so the new position has not been built or seen running. Check the "Playing on" banner, which now hangs below the bar and can cover the top of a list, and the devices popover, which now opens downward.
+- The reconnect card sits at the bottom of the sidebar (`Lyrebird/Views/RootView.swift`, `ReconnectCard`), where a window's edge can hide it.
 - The sidebar is a custom `HStack` column, not a `NavigationSplitView`, so it doesn't collapse or resize the way system sidebars do.
 - Two placeholder glyphs use fixed sizes (`Lyrebird/Views/ArtistView.swift:83`, `Lyrebird/Views/CollectionView.swift:288`).
